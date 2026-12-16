@@ -121,10 +121,7 @@ DISK_PARTITION_FLAGS_MATCH() {
 	local number=$2
 	local flags=${3//[[:space:]]/}
 	case "$mode:$number:$flags" in
-		BIOS:1:bios_grub|BIOS:3:lvm|UEFI:3:lvm)
-			return 0
-			;;
-		BIOS:2:boot|BIOS:2:legacy_boot|UEFI:2:boot|UEFI:2:legacy_boot)
+		BIOS:1:bios_grub|BIOS:2:|BIOS:3:lvm|UEFI:2:|UEFI:3:lvm)
 			return 0
 			;;
 		UEFI:1:esp|UEFI:1:boot,esp|UEFI:1:esp,boot)
@@ -779,7 +776,7 @@ DISK_VERIFY_PARTITION_LAYOUT() {
 				0FC63DAF-8483-4772-8E79-3D69D8477DE4
 				E6D6D379-F507-44C2-A23C-238F2A3DF928
 			)
-			expected_flags=(bios_grub boot lvm)
+			expected_flags=(bios_grub none lvm)
 			;;
 		UEFI)
 			expected_names=(efi boot mainfs)
@@ -790,7 +787,7 @@ DISK_VERIFY_PARTITION_LAYOUT() {
 				0FC63DAF-8483-4772-8E79-3D69D8477DE4
 				E6D6D379-F507-44C2-A23C-238F2A3DF928
 			)
-			expected_flags=(esp/boot boot lvm)
+			expected_flags=(esp/boot none lvm)
 			;;
 		*)
 			printf '%s\n' "ERROR: Unsupported boot mode: '$BOOTINITVAR'" >&2
@@ -912,7 +909,6 @@ PARTITIONING_BIOS() { # LVM on LUKS https://wiki.archlinux.org/index.php/GNU_Par
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 1 bios_grub on || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_BOOT" "$DISK_BOOT_START_PARTED" "$DISK_BOOT_END_PARTED" || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" name 2 boot || return 1
-	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 2 boot on || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_MAIN" "$DISK_MAIN_START_PARTED" "$DISK_MAIN_END_PARTED" || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" name 3 mainfs || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 3 lvm on || return 1
