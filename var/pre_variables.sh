@@ -4,7 +4,7 @@ STAGE3TAG="hardened-$SYSINITVAR"
 
 
 ## PARTITION SIZE
-GRUB_SIZE="1M 1G"   # (!changeme) Bios grub sector start/end M for megabytes, G for gigabytes
+GRUB_SIZE="1MiB 1G"   # (!changeme) Bios grub sector start/end M for megabytes, G for gigabytes
 BOOT_SIZE="1G 3G"   # (!changeme) Boot sector start/end
 MAIN_SIZE="3G 100%" # (!changeme) Primary partition start/end
 

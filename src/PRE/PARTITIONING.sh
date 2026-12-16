@@ -243,7 +243,7 @@ DISK_CHECK_BOOT_PARAMETERS() {
 
 DISK_CHECK_SWAP() {
 	local swap status active_swaps
-	active_swaps=$(swapon --noheadings --raw --output NAME) || return 1
+	active_swaps=$(swapon --show=NAME --noheadings --raw) || return 1
 	while IFS= read -r swap; do
 		[[ "$swap" == /dev/* || "$swap" == UUID=* || "$swap" == PARTUUID=* || "$swap" == LABEL=* || "$swap" == PARTLABEL=* ]] || continue
 		if DISK_SOURCE_USES_TARGET "$swap"; then

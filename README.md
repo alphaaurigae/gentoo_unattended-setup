@@ -2,15 +2,11 @@
 Automated/semi-automated chroot to simplify customization, scaling, cloning, and testing."
 - ( Password prompts for cryptsetup, users and GPG setup)
 
-## Status 13.06.25
+## Status 16.12.2026
 
-- Temp update ... yet to test the full setup!
-- New setup file newrun.sh, dynmic menu, bugfixes, tidy .... 
+EXPREIMENTAL TESTING - BUGFIX IN PROGRESS - USE ONLY EXPERIMENTAL , NO COMPLETED FULL SETUP WITH LATEST CHANGES.
 
-## Status 04.06.25
-
-> Setup runs from start to end with default settings LVM root and cryptsetup root - both (CRYPTSETUP=YES/NO in var_main.sh)
-
+Partitioning TODO 
 
 ### Doc
 doc/Readme.md
