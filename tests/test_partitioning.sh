@@ -4,6 +4,7 @@ set -euo pipefail
 REPOSITORY_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 source "$REPOSITORY_ROOT/src/PRE/PARTITIONING.sh"
 source "$REPOSITORY_ROOT/func/func_menu.sh"
+source "$REPOSITORY_ROOT/var/pre_variables.sh"
 
 BOLD=''
 WHITE=''
@@ -25,18 +26,45 @@ DISK_LOGICAL_SECTOR_SIZE=512
 assert_equal "$(DISK_VALUE_TO_BYTES 1M)" 1000000
 assert_equal "$(DISK_VALUE_TO_BYTES 1MiB)" 1048576
 assert_equal "$(DISK_VALUE_TO_BYTES 2G)" 2000000000
+assert_equal "$(DISK_VALUE_TO_BYTES 1GiB)" 1073741824
+assert_equal "$(DISK_VALUE_TO_BYTES 3GiB)" 3221225472
 assert_equal "$(DISK_VALUE_TO_BYTES 100%)" "$DISK_SIZE_BYTES"
+
+assert_equal "$GRUB_SIZE" '1MiB 1GiB'
+assert_equal "$BOOT_SIZE" '1GiB 3GiB'
+assert_equal "$MAIN_SIZE" '3GiB 100%'
+
+PARTED_ARGS=()
+parted() {
+	PARTED_ARGS=("$@")
+}
+
+DISK_DEVICE=/dev/test
+FILESYSTEM_MAIN=ext4
+DISK_MAIN_START_PARTED=3221225472B
+DISK_MAIN_END_PARTED=100%
+DISK_CREATE_MAIN_PARTITION >/dev/null
+assert_equal "${PARTED_ARGS[*]}" '-a none -s /dev/test mkpart primary ext4 3221225472B 100%'
+unset -f parted
 
 assert_equal "$(DISK_PARTED_POSITION 1MiB)" 1048576B
 assert_equal "$(DISK_PARTED_POSITION 1G)" 1000000000B
+assert_equal "$(DISK_PARTED_POSITION 1GiB)" 1073741824B
+assert_equal "$(DISK_PARTED_POSITION 3GiB)" 3221225472B
 assert_equal "$(DISK_PARTED_POSITION 100%)" 100%
 assert_equal "$(DISK_PARTED_END_POSITION 1G)" 999999488B
 assert_equal "$(DISK_PARTED_END_POSITION 3G)" 2999999488B
+assert_equal "$(DISK_PARTED_END_POSITION 1GiB)" 1073741312B
+assert_equal "$(DISK_PARTED_END_POSITION 3GiB)" 3221224960B
 assert_equal "$(DISK_PARTED_END_POSITION 100%)" 100%
 
 DISK_LOGICAL_SECTOR_SIZE=4096
 assert_equal "$(DISK_PARTED_POSITION 1G)" 1000001536B
 assert_equal "$(DISK_PARTED_END_POSITION 1G)" 999997440B
+assert_equal "$(DISK_PARTED_POSITION 1GiB)" 1073741824B
+assert_equal "$(DISK_PARTED_POSITION 3GiB)" 3221225472B
+assert_equal "$(DISK_PARTED_END_POSITION 1GiB)" 1073737728B
+assert_equal "$(DISK_PARTED_END_POSITION 3GiB)" 3221221376B
 DISK_LOGICAL_SECTOR_SIZE=512
 
 PARTED_SAMPLE=$'/dev/sda:103400000000B:scsi:512:512:gpt:VBOX HARDDISK:;\n1:1048576B:999999999B:998951424B::grub:bios_grub;'
@@ -58,9 +86,19 @@ if DISK_BYTES_MATCH_SECTOR 1049088 1048576; then
 fi
 
 DISK_PARTITION_FLAGS_MATCH BIOS 1 bios_grub || fail 'BIOS GRUB partition flags were rejected.'
-DISK_PARTITION_FLAGS_MATCH BIOS 2 boot || fail 'BIOS boot partition flags were rejected.'
+DISK_PARTITION_FLAGS_MATCH BIOS 2 '' || fail 'BIOS boot partition without GPT flags was rejected.'
 DISK_PARTITION_FLAGS_MATCH BIOS 3 lvm || fail 'BIOS LVM partition flags were rejected.'
 DISK_PARTITION_FLAGS_MATCH UEFI 1 'boot, esp' || fail 'UEFI EFI partition flags were rejected.'
+DISK_PARTITION_FLAGS_MATCH UEFI 2 '' || fail 'UEFI boot partition without GPT flags was rejected.'
+DISK_PARTITION_FLAGS_MATCH UEFI 3 lvm || fail 'UEFI LVM partition flags were rejected.'
+
+if DISK_PARTITION_FLAGS_MATCH BIOS 2 boot || DISK_PARTITION_FLAGS_MATCH BIOS 2 legacy_boot; then
+	fail 'BIOS boot partition accepted an unexpected GPT boot flag.'
+fi
+
+if DISK_PARTITION_FLAGS_MATCH UEFI 2 boot || DISK_PARTITION_FLAGS_MATCH UEFI 2 legacy_boot; then
+	fail 'UEFI boot partition accepted an unexpected GPT boot flag.'
+fi
 
 DISK_DEVICE=/dev/sda
 DISK_UPDATE_PARTITION_PATHS
@@ -81,9 +119,9 @@ DISK_UPDATE_PARTITION_PATHS
 assert_equal "$BOOT_PART" /dev/mmcblk0p2
 assert_equal "$MAIN_PART" /dev/mmcblk0p3
 
-DISK_VALIDATE_RANGE GRUB_SIZE '1M 1G'
-DISK_VALIDATE_RANGE BOOT_SIZE '1G 3G'
-DISK_VALIDATE_RANGE MAIN_SIZE '3G 100%'
+DISK_VALIDATE_RANGE GRUB_SIZE '1MiB 1GiB'
+DISK_VALIDATE_RANGE BOOT_SIZE '1GiB 3GiB'
+DISK_VALIDATE_RANGE MAIN_SIZE '3GiB 100%'
 
 if DISK_VALIDATE_RANGE INVALID '3G 2G' >/dev/null 2>&1; then
 	fail 'An inverted partition range was accepted.'

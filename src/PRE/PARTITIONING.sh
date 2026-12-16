@@ -11,6 +11,10 @@ DISK_RUN_REQUIRED() {
 	return 0
 }
 
+DISK_CREATE_MAIN_PARTITION() {
+	DISK_RUN_REQUIRED parted -a none -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_MAIN" "$DISK_MAIN_START_PARTED" "$DISK_MAIN_END_PARTED"
+}
+
 DISK_VALUE_TO_BYTES() {
 	local value=$1
 	local amount suffix multiplier
@@ -909,7 +913,7 @@ PARTITIONING_BIOS() { # LVM on LUKS https://wiki.archlinux.org/index.php/GNU_Par
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 1 bios_grub on || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_BOOT" "$DISK_BOOT_START_PARTED" "$DISK_BOOT_END_PARTED" || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" name 2 boot || return 1
-	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_MAIN" "$DISK_MAIN_START_PARTED" "$DISK_MAIN_END_PARTED" || return 1
+	DISK_CREATE_MAIN_PARTITION || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" name 3 mainfs || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 3 lvm on || return 1
 	PTABLES || return 1
@@ -933,7 +937,7 @@ PARTITIONING_UEFI() { # EFI + LVM on LUKS
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 1 boot on || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_BOOT" "$DISK_BOOT_START_PARTED" "$DISK_BOOT_END_PARTED" || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" name 2 boot || return 1 # Noot part not required when booting in EFI/UEFI mode.
-	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_MAIN" "$DISK_MAIN_START_PARTED" "$DISK_MAIN_END_PARTED" || return 1
+	DISK_CREATE_MAIN_PARTITION || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" name 3 mainfs || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 3 lvm on || return 1
 	PTABLES || return 1
