@@ -16,6 +16,20 @@ STAGE3DEFAULT="latest-stage3-amd64-$STAGE3TAG" # Latest-stage3-amd64; latest-sta
 CHROOTX="/mnt/gentoo"  # Chroot directory
 
 # GPG_VERIFY
+
+# Legacy implementation of key fingerprint variables for src/PRE/STAGE3.sh are partly redundant now:
+
+# The new implementation uses a much narrower trust model: 
+# It trusts the Gentoo automated weekly release signing key, rather than accepting every Gentoo-related signing key.
+
+# The distinction is important.
+# Purpose of the four fingerprints
+# Fingerprint	Purpose	Stage 3
+# 13EBBDBEDE7A12775DFDB1BABB572E0E2D182910	Gentoo Automated Weekly Release primary key	Required
+# DCD05B71EAB94199527F44ACDB6B8C1F96D8BF6D	Gentoo ebuild repository signing key	Not required
+# 534E4209AB49EEE1C19D96162C44695DB9F6043D	Signing subkey belonging to fingerprint 1	Required
+# D99EAC7379A850BCE47DA5F29E6438C817072058	Gentoo Linux Release Engineering signing key	Not required by the current design
+
 GPG_KEYSERV="hkps://keys.gentoo.org"                                     # https://sks-keyservers.net/overview-of-pools.php
 GENTOO_EBUILD_KEYFINGERPRINT1="13EBBDBEDE7A12775DFDB1BABB572E0E2D182910" # Gentoo Linux Release Engineering (Automated Weekly Release Key) # https://www.gentoo.org/downloads/signatures/
 GENTOO_EBUILD_KEYFINGERPRINT2="DCD05B71EAB94199527F44ACDB6B8C1F96D8BF6D" # Gentoo ebuild repository signing key (Automated Signing Key) # https://www.gentoo.org/downloads/signatures/
