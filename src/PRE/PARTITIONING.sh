@@ -11,7 +11,71 @@ DISK_RUN_REQUIRED() {
 	return 0
 }
 
+DISK_GCD() {
+	local left=$1
+	local right=$2
+	local remainder
+	while ((right != 0)); do
+		remainder=$((left % right))
+		left=$right
+		right=$remainder
+	done
+	printf '%s\n' "$left"
+}
+
+DISK_LCM() {
+	local left=$1
+	local right=$2
+	local divisor
+	((left > 0 && right > 0)) || return 1
+	divisor=$(DISK_GCD "$left" "$right") || return 1
+	((left / divisor <= 9223372036854775807 / right)) || return 1
+	printf '%s\n' "$((left / divisor * right))"
+}
+
+DISK_ALIGN_END_EXCLUSIVE() {
+	local end_bytes=$1
+	local alignment_bytes=$2
+	[[ "$end_bytes" =~ ^[0-9]+$ && "$alignment_bytes" =~ ^[0-9]+$ ]] || return 1
+	((end_bytes > 0 && alignment_bytes > 0)) || return 1
+	printf '%s\n' "$((end_bytes / alignment_bytes * alignment_bytes))"
+}
+
 DISK_CREATE_MAIN_PARTITION() {
+	local gpt_info last_usable_sector available_end_exclusive main_start_bytes partition_size
+	if [[ "$DISK_MAIN_END" == "100%" ]]; then
+		gpt_info=$(DISK_CAPTURE_REQUIRED sgdisk --print "$DISK_DEVICE") || return 1
+		last_usable_sector=$(sed -nE 's/.*last usable sector is ([0-9]+).*/\1/ip' <<<"$gpt_info")
+		[[ "$last_usable_sector" =~ ^[0-9]+$ ]] || {
+			printf '%s\n' 'ERROR: Cannot determine the last usable GPT sector before creating the main partition.' >&2
+			return 1
+		}
+		available_end_exclusive=$(((last_usable_sector + 1) * DISK_LOGICAL_SECTOR_SIZE))
+		DISK_MAIN_EXPECTED_END_BYTES=$(DISK_ALIGN_END_EXCLUSIVE "$available_end_exclusive" "$DISK_PARTITION_ALIGNMENT_BYTES") || {
+			printf '%s\n' 'ERROR: Cannot calculate an aligned main partition endpoint.' >&2
+			return 1
+		}
+		main_start_bytes=${DISK_MAIN_START_PARTED%B}
+		((main_start_bytes % DISK_PARTITION_ALIGNMENT_BYTES == 0)) || {
+			printf '%s\n' "ERROR: Main partition start is not aligned to ${DISK_PARTITION_ALIGNMENT_BYTES} bytes: $main_start_bytes" >&2
+			return 1
+		}
+		((DISK_MAIN_EXPECTED_END_BYTES > main_start_bytes)) || {
+			printf '%s\n' 'ERROR: Aligned main partition endpoint does not leave usable partition space.' >&2
+			return 1
+		}
+		partition_size=$((DISK_MAIN_EXPECTED_END_BYTES - main_start_bytes))
+		((partition_size % DISK_PARTITION_ALIGNMENT_BYTES == 0 && partition_size % 4096 == 0)) || {
+			printf '%s\n' 'ERROR: Main partition size is not aligned for the configured storage and encryption sectors.' >&2
+			return 1
+		}
+		DISK_MAIN_END_PARTED="$((DISK_MAIN_EXPECTED_END_BYTES - DISK_LOGICAL_SECTOR_SIZE))B"
+		DISK_MAIN_AVAILABLE_END_BYTES=$available_end_exclusive
+		DISK_MAIN_TAIL_BYTES=$((available_end_exclusive - DISK_MAIN_EXPECTED_END_BYTES))
+		printf 'Main partition alignment: %s bytes; unused GPT tail: %s bytes\n' "$DISK_PARTITION_ALIGNMENT_BYTES" "$DISK_MAIN_TAIL_BYTES"
+	else
+		DISK_MAIN_EXPECTED_END_BYTES=$(DISK_VALUE_TO_BYTES "$DISK_MAIN_END") || return 1
+	fi
 	DISK_RUN_REQUIRED parted -a none -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_MAIN" "$DISK_MAIN_START_PARTED" "$DISK_MAIN_END_PARTED"
 }
 
@@ -177,6 +241,14 @@ DISK_VALIDATE_LAYOUT() {
 		printf '%s\n' 'ERROR: Partition ranges overlap, are out of order or exceed the target disk.' >&2
 		return 1
 	}
+	if ((main_start_bytes % DISK_PARTITION_ALIGNMENT_BYTES != 0)); then
+		printf '%s\n' "ERROR: MAIN_SIZE start must be aligned to ${DISK_PARTITION_ALIGNMENT_BYTES} bytes: '$main_start'" >&2
+		return 1
+	fi
+	if [[ "$main_end" != "100%" ]] && (((main_end_bytes - main_start_bytes) % DISK_PARTITION_ALIGNMENT_BYTES != 0)); then
+		printf '%s\n' "ERROR: MAIN_SIZE length must be aligned to ${DISK_PARTITION_ALIGNMENT_BYTES} bytes." >&2
+		return 1
+	fi
 	case "$FILESYSTEM_BOOT" in
 		ext2|ext3|ext4|xfs|btrfs) ;;
 		*) printf '%s\n' "ERROR: Unsupported FILESYSTEM_BOOT: '$FILESYSTEM_BOOT'" >&2; return 1 ;;
@@ -463,6 +535,13 @@ DISK_PREFLIGHT() {
 		printf '%s\n' 'ERROR: Invalid target disk size or logical sector size.' >&2
 		return 1
 	}
+	DISK_PHYSICAL_SECTOR_SIZE=$(blockdev --getpbsz "$DISK_DEVICE") || return 1
+	[[ "$DISK_PHYSICAL_SECTOR_SIZE" =~ ^[0-9]+$ ]] && ((DISK_PHYSICAL_SECTOR_SIZE > 0)) || {
+		printf '%s\n' 'ERROR: Cannot determine target disk physical sector size.' >&2
+		return 1
+	}
+	DISK_PARTITION_ALIGNMENT_BYTES=$(DISK_LCM 1048576 "$DISK_LOGICAL_SECTOR_SIZE") || return 1
+	DISK_PARTITION_ALIGNMENT_BYTES=$(DISK_LCM "$DISK_PARTITION_ALIGNMENT_BYTES" "$DISK_PHYSICAL_SECTOR_SIZE") || return 1
 	DISK_MAJOR_MINOR=$(lsblk -dnro MAJ:MIN "$DISK_DEVICE") || return 1
 	DISK_MODEL=$(lsblk -dnro MODEL "$DISK_DEVICE") || return 1
 	DISK_SERIAL=$(lsblk -dnro SERIAL "$DISK_DEVICE") || return 1
@@ -807,7 +886,11 @@ DISK_VERIFY_PARTITION_LAYOUT() {
 
 		expected_start_bytes=$(DISK_VALUE_TO_BYTES "${expected_starts[$i]}") || return 1
 		if [[ "${expected_ends[$i]}" == "100%" ]]; then
-			expected_end_bytes=$(((last_usable_sector + 1) * DISK_LOGICAL_SECTOR_SIZE))
+			expected_end_bytes=${DISK_MAIN_EXPECTED_END_BYTES:-}
+			[[ "$expected_end_bytes" =~ ^[0-9]+$ ]] || {
+				printf '%s\n' 'ERROR: Aligned main partition endpoint was not recorded during creation.' >&2
+				return 1
+			}
 		else
 			expected_end_bytes=$(DISK_VALUE_TO_BYTES "${expected_ends[$i]}") || return 1
 		fi
@@ -824,6 +907,21 @@ DISK_VERIFY_PARTITION_LAYOUT() {
 			return 1
 		}
 		actual_end_bytes=$((actual_start_bytes + actual_size_bytes))
+
+		if ((i == 2)); then
+			local main_tail_bytes
+			((actual_start_bytes % DISK_PARTITION_ALIGNMENT_BYTES == 0 && actual_end_bytes % DISK_PARTITION_ALIGNMENT_BYTES == 0 && actual_size_bytes % DISK_PARTITION_ALIGNMENT_BYTES == 0 && actual_size_bytes % 4096 == 0)) || {
+				printf '%s\n' 'ERROR: Main partition size is not aligned for the configured storage and encryption sectors.' >&2
+				return 1
+			}
+			main_tail_bytes=$((((last_usable_sector + 1) * DISK_LOGICAL_SECTOR_SIZE) - actual_end_bytes))
+			((main_tail_bytes >= 0 && main_tail_bytes < DISK_PARTITION_ALIGNMENT_BYTES)) || {
+				printf '%s\n' "ERROR: Main partition leaves an unexpected amount of GPT-usable space unused: $main_tail_bytes bytes." >&2
+				return 1
+			}
+			printf '  Size alignment:     %s bytes\n' "$DISK_PARTITION_ALIGNMENT_BYTES"
+			printf '  Unused GPT tail:    %s bytes\n' "$main_tail_bytes"
+		fi
 
 		actual_type=$(lsblk -dnro PARTTYPE "$path") || return 1
 		actual_type=${actual_type^^}

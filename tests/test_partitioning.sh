@@ -34,18 +34,34 @@ assert_equal "$GRUB_SIZE" '1MiB 1GiB'
 assert_equal "$BOOT_SIZE" '1GiB 3GiB'
 assert_equal "$MAIN_SIZE" '3GiB 100%'
 
+assert_equal "$(DISK_GCD 1048576 4096)" 4096
+assert_equal "$(DISK_LCM 1048576 512)" 1048576
+assert_equal "$(DISK_LCM 1048576 4096)" 1048576
+assert_equal "$(DISK_LCM 1048576 2097152)" 2097152
+assert_equal "$(DISK_ALIGN_END_EXCLUSIVE 111008333312 1048576)" 111007498240
+assert_equal "$(((111007498240 - 3221225472) % 1048576))" 0
+assert_equal "$((111008333312 - 111007498240))" 835072
+
 PARTED_ARGS=()
 parted() {
 	PARTED_ARGS=("$@")
 }
+sgdisk() {
+	printf '%s\n' 'First usable sector is 34, last usable sector is 216813150'
+}
 
 DISK_DEVICE=/dev/test
+DISK_LOGICAL_SECTOR_SIZE=512
+DISK_PARTITION_ALIGNMENT_BYTES=1048576
 FILESYSTEM_MAIN=ext4
 DISK_MAIN_START_PARTED=3221225472B
 DISK_MAIN_END_PARTED=100%
+DISK_MAIN_END=100%
 DISK_CREATE_MAIN_PARTITION >/dev/null
-assert_equal "${PARTED_ARGS[*]}" '-a none -s /dev/test mkpart primary ext4 3221225472B 100%'
-unset -f parted
+assert_equal "${PARTED_ARGS[*]}" '-a none -s /dev/test mkpart primary ext4 3221225472B 111007497728B'
+assert_equal "$DISK_MAIN_EXPECTED_END_BYTES" 111007498240
+assert_equal "$DISK_MAIN_TAIL_BYTES" 835072
+unset -f parted sgdisk
 
 assert_equal "$(DISK_PARTED_POSITION 1MiB)" 1048576B
 assert_equal "$(DISK_PARTED_POSITION 1G)" 1000000000B
