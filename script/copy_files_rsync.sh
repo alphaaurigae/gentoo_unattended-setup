@@ -20,6 +20,13 @@
 # gentoo_unattended-setup/
 # ...
 #
+
+#
+# assumed your .bashrc contains:
+# Set desktop as default workdir for seamless work integration.
+# export WORKPATH_MAIN="/home/$USER/Desktop"
+#
+
 ##################################################################################
 
 # Repo DIR to sync to target.
