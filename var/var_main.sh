@@ -6,9 +6,22 @@ BOOTINITVAR="BIOS" # BIOS  / UEFI   # Used in src/CHROOT/CORE/SYSCONFIG_CORE.sh 
 
 ## DRIVES & PARTITIONS
 HDD1="/dev/sda"
-# GRUB_PART=/dev/sda1
-BOOT_PART="/dev/sda2"
-MAIN_PART="/dev/sda3"
+DISK_WIPE_STANDARD="VM"
+
+SET_DISK_PARTITION_PATHS() {
+	local disk_path="$HDD1"
+	local separator=""
+	if [[ -b "$disk_path" ]]; then
+		disk_path=$(readlink -f -- "$disk_path") || return 1
+	fi
+	[[ "${disk_path##*/}" =~ [0-9]$ ]] && separator="p"
+	GRUB_PART="${disk_path}${separator}1"
+	EFI_PART="${disk_path}${separator}1"
+	BOOT_PART="${disk_path}${separator}2"
+	MAIN_PART="${disk_path}${separator}3"
+}
+
+SET_DISK_PARTITION_PATHS || return 1
 
 ## SWAP # put here since you can set a swapfile on an external device too.
 ### SWAPFILE  # Useful during install on low ram VM's (use KVM to avoid erros; ex firefox avx2 err.)

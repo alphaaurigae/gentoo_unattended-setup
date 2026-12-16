@@ -48,12 +48,12 @@ declare -A PRE_GROUPS=(
 
 run_all_pre() {
 	for k in $(printf '%s\n' "${!PRE_STEPS[@]}" | sort -n); do
-		PRE_run_step PRE "$k" "${PRE_STEPS[$k]}"
+		PRE_run_step PRE "$k" "${PRE_STEPS[$k]}" || return $?
 	done
 }
 
 PRE_MENU() {
-	PRE_select_steps PRE_STEPS
+	PRE_select_steps PRE_STEPS || return $?
 }
 
 CHROOT_MENU() {
@@ -323,7 +323,7 @@ CHROOT_ALL() { # DUMMY FUNCTIONS - SOURCING COMMENTED
 if [[ "${1:-}" == "-a" ]]; then
 	printf "%s%s%s\n" "${BOLD}${GREEN}" "PRE RUNALL starting in 15 seconds - abort now to stop!" "${RESET}"
 	sleep 15
-	run_all_pre
+	run_all_pre || exit $?
 	printf "%s%s%s\n" "${BOLD}${GREEN}" "CHROOT RUNALL starting in 15 seconds - abort now to stop!" "${RESET}"
 	sleep 15
 	CHROOT_ALL
@@ -335,7 +335,7 @@ elif [[ "${1:-}" == "-m" ]]; then
 	printf "%s\n" "[2] --> CHROOT (Enter chroot)"
 	read -rp "> " stage_choice
 	case $stage_choice in
-		1) PRE_MENU ;;
+		1) PRE_MENU || exit $? ;;
 		2) CHROOT_MENU ;;
 		*) echo "Invalid option" ;;
 	esac

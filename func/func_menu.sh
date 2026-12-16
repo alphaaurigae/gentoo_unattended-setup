@@ -54,9 +54,13 @@ __shared_run_multistep_group() {
 	IFS=',' read -ra step_list <<<"$steps_csv"
 	for step in "${step_list[@]}"; do
 		if [[ "$setup_id" == "1" ]]; then
-			[[ -n "${step_map[$step]:-}" ]] && CHROOT_run_step "$ref" "$step" "${step_map[$step]}"
+			if [[ -n "${step_map[$step]:-}" ]]; then
+				CHROOT_run_step "$ref" "$step" "${step_map[$step]}" || return $?
+			fi
 		else
-			[[ -n "${step_map[$step]:-}" ]] && PRE_run_step "$ref" "$step" "${step_map[$step]}"
+			if [[ -n "${step_map[$step]:-}" ]]; then
+				PRE_run_step "$ref" "$step" "${step_map[$step]}" || return $?
+			fi
 		fi
 	done
 }
@@ -114,44 +118,44 @@ __shared_menu_select_steps() {
 				for k in $(printf '%s\n' "${!steps[@]}" | sort -n); do
 					printf '%s\n' "[$k] --> ${steps[$k]} [$k]"
 				done
-
 				;;
 			groups)
 				read -rp "Group IDs> " gids
 				IFS=',' read -ra gids_arr <<<"$gids"
-
 				for gid in "${gids_arr[@]}"; do
-					if [[ "$setup_id" == "1" ]]; then
-						[[ -n "${groups[$gid]:-}" ]] && CHROOT_run_multistep_group "$step_map_name" "$gid"
-					else
-						[[ -n "${groups[$gid]:-}" ]] && PRE_run_multistep_group "$stage_id" "$gid"
+					if [[ -n "${groups[$gid]:-}" ]]; then
+						if [[ "$setup_id" == "1" ]]; then
+							CHROOT_run_multistep_group "$step_map_name" "$gid" || return $?
+						else
+							PRE_run_multistep_group "$stage_id" "$gid" || return $?
+						fi
 					fi
 				done
-
 				;;
 			*)
 				IFS=',' read -ra parts <<<"$input"
-
 				for part in "${parts[@]}"; do
 					if [[ $part =~ ^([0-9]+)-([0-9]+)$ ]]; then
 						for ((i = ${BASH_REMATCH[1]}; i <= ${BASH_REMATCH[2]}; i++)); do
-							if [[ "$setup_id" == "1" ]]; then
-								[[ -n "${steps[$i]:-}" ]] && CHROOT_run_step "$step_map_name" "$i" "${steps[$i]}"
-							else
-								[[ -n "${steps[$i]:-}" ]] && PRE_run_step "$stage_id" "$i" "${steps[$i]}"
+							if [[ -n "${steps[$i]:-}" ]]; then
+								if [[ "$setup_id" == "1" ]]; then
+									CHROOT_run_step "$step_map_name" "$i" "${steps[$i]}" || return $?
+								else
+									PRE_run_step "$stage_id" "$i" "${steps[$i]}" || return $?
+								fi
 							fi
 						done
 					elif [[ -n "${groups[$part]:-}" ]]; then
 						if [[ "$setup_id" == "1" ]]; then
-							CHROOT_run_multistep_group "$step_map_name" "$part"
+							CHROOT_run_multistep_group "$step_map_name" "$part" || return $?
 						else
-							PRE_run_multistep_group "$stage_id" "$part"
+							PRE_run_multistep_group "$stage_id" "$part" || return $?
 						fi
 					elif [[ -n "${steps[$part]:-}" ]]; then
 						if [[ "$setup_id" == "1" ]]; then
-							CHROOT_run_step "$step_map_name" "$part" "${steps[$part]}"
+							CHROOT_run_step "$step_map_name" "$part" "${steps[$part]}" || return $?
 						else
-							PRE_run_step "$stage_id" "$part" "${steps[$part]}"
+							PRE_run_step "$stage_id" "$part" "${steps[$part]}" || return $?
 						fi
 					else
 						printf '%s\n' "Invalid selection: $part"
