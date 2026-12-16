@@ -828,9 +828,9 @@ DISK_VERIFY_PARTITION_LAYOUT() {
 		actual_type=${actual_type^^}
 		actual_filesystem=$(lsblk -dnro FSTYPE "$path") || return 1
 		actual_filesystem=${actual_filesystem,,}
-		actual_parted_filesystem=$(DISK_PARTED_FIELD "$parted_output" "$partition_number" 6) || return 1
-		actual_name=$(DISK_PARTED_FIELD "$parted_output" "$partition_number" 7) || return 1
-		actual_flags=$(DISK_PARTED_FIELD "$parted_output" "$partition_number" 8) || return 1
+		actual_parted_filesystem=$(DISK_PARTED_FIELD "$parted_output" "$partition_number" 5) || return 1
+		actual_name=$(DISK_PARTED_FIELD "$parted_output" "$partition_number" 6) || return 1
+		actual_flags=$(DISK_PARTED_FIELD "$parted_output" "$partition_number" 7) || return 1
 		actual_parted_filesystem=${actual_parted_filesystem,,}
 
 		expected_flag_display=${expected_flags[$i]}
