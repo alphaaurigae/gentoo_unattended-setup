@@ -25,7 +25,7 @@ ENVUD() {
 	source /etc/profile
 	NOTICE_END
 }
-ACC_KEYWORDS_USERAPP() { # Package use keywords defined in unattented-setup/var/chroot_variables.sh $PRESET_ACCEPT_KEYWORDS
+ACC_KEYWORDS_USERAPP() { # Package use keywords defined in unattended-setup/var/chroot_variables.sh $PRESET_ACCEPT_KEYWORDS
 	NOTICE_START
 	touch /etc/portage/package.accept_keywords/common
 	sed -ie "s#$APPAPP_EMERGE $PRESET_ACCEPT_KEYWORDS##g" /etc/portage/package.accept_keywords/common

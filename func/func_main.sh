@@ -44,10 +44,10 @@ CP_CHROOT() {
 	# Since the chroot script can't be run outside of chroot...
 	# IMPORTANT: The following commands are executed BEFORE the above INNERSCRIPT (BELOW chroot $CHROOTX /bin/bash ./chroot_run.sh).
 	# If a file needs to be made available in the INNERSCRIPT, copy it before (chroot $CHROOTX /bin/bash ./chroot_run.sh) within this CHROOT function!
-	rm -rf $CHROOTX/gentoo_unattented-setup
+	rm -rf $CHROOTX/gentoo_unattended-setup
 	ls -la /root
 	printf '%s\n' "$CHROOTX"
-	cp -R /root/gentoo_unattented-setup $CHROOTX/gentoo_unattented-setup
+	cp -R /root/gentoo_unattended-setup $CHROOTX/gentoo_unattended-setup
 	ls -la $CHROOTX
 
 	NOTICE_END
