@@ -16,19 +16,118 @@ STAGE3DEFAULT="latest-stage3-amd64-$STAGE3TAG" # Latest-stage3-amd64; latest-sta
 CHROOTX="/mnt/gentoo"  # Chroot directory
 
 # GPG_VERIFY
-
-# Legacy implementation of key fingerprint variables for src/PRE/STAGE3.sh are partly redundant now:
-
-# The new implementation uses a much narrower trust model: 
-# It trusts the Gentoo automated weekly release signing key, rather than accepting every Gentoo-related signing key.
-
-# The distinction is important.
-# Purpose of the four fingerprints
-# Fingerprint	Purpose	Stage 3
-# 13EBBDBEDE7A12775DFDB1BABB572E0E2D182910	Gentoo Automated Weekly Release primary key	Required
-# DCD05B71EAB94199527F44ACDB6B8C1F96D8BF6D	Gentoo ebuild repository signing key	Not required
-# 534E4209AB49EEE1C19D96162C44695DB9F6043D	Signing subkey belonging to fingerprint 1	Required
-# D99EAC7379A850BCE47DA5F29E6438C817072058	Gentoo Linux Release Engineering signing key	Not required by the current design
+#
+# STAGE3 SIGNATURE VERIFICATION src/PRE/STAGE3.sh 
+#
+# Stage 3 uses an explicitly pinned Gentoo release-signing identity.
+# It does not trust arbitrary Gentoo-related signing keys.
+#
+# The Stage 3 verifier uses an isolated, temporary GNUPGHOME.
+# The release key is retrieved through the configured HKPS keyserver.
+# The keyserver is only a key-distribution mechanism; it is NOT the trust anchor.
+#
+# The actual trust anchor consists of these two pinned fingerprints:
+#
+#   Primary key:   13EBBDBEDE7A12775DFDB1BABB572E0E2D182910
+#   Signing key:   534E4209AB49EEE1C19D96162C44695DB9F6043D
+#
+# The verifier explicitly checks:
+#
+#   1. The imported primary-key fingerprint matches the pinned primary fingerprint.
+#   2. The expected signing subkey belongs to that primary key.
+#   3. The primary key has certification capability.
+#   4. The signing subkey has signing capability.
+#   5. The primary key and signing subkey are not expired or revoked.
+#   6. GPG reports exactly one VALIDSIG for each verified signature.
+#   7. The VALIDSIG signing-subkey and primary-key fingerprints match the pinned values.
+#   8. Invalid, expired and revoked signature/key status results are rejected.
+#
+# These checks apply to clear-signed release metadata, detached Stage 3 archive
+# signatures, and the signed checksum metadata.
+#
+# EXPECTED GPG TRUST WARNINGS
+#
+# GPG may display:
+#
+#   Good signature ... [unknown]
+#   WARNING: This key is not certified with a trusted signature!
+#   There is no indication that the signature belongs to the owner.
+#
+# These warnings are expected with this implementation.
+#
+# The temporary GNUPGHOME intentionally has no ownertrust assignments or
+# established Web-of-Trust certification chain. Consequently, GPG cannot
+# establish a Web-of-Trust validity level for the key or its user IDs.
+#
+# This is separate from cryptographic signature verification.
+# GPG's [unknown] validity label does NOT mean that the signature is invalid.
+#
+# Stage 3 does not use Web of Trust or ownertrust as its trust model.
+# It establishes trust through explicit fingerprint pinning and independently
+# validates the signing key and GPG's machine-readable VALIDSIG status.
+#
+# Do NOT assign ultimate ownertrust merely to suppress these warnings.
+# Doing so would manufacture a Web-of-Trust relationship that Stage 3 does not use.
+#
+# FINGERPRINT PURPOSE
+#
+# Fingerprint                                  Purpose                                      Stage 3
+# 13EBBDBEDE7A12775DFDB1BABB572E0E2D182910   Gentoo Automated Weekly Release primary key  Required
+# DCD05B71EAB94199527F44ACDB6B8C1F96D8BF6D   Gentoo ebuild repository signing key         Not required
+# 534E4209AB49EEE1C19D96162C44695DB9F6043D   Signing subkey belonging to fingerprint 1    Required
+# D99EAC7379A850BCE47DA5F29E6438C817072058   Gentoo Linux Release Engineering key         Not required
+#
+# Only fingerprints 1 and 3 are used to authenticate Stage 3.
+# Fingerprints 2 and 4 are retained for reference and other potential uses.
+# They are NOT interchangeable Stage 3 signing identities.
+#
+# GPGV AS AN ALTERNATIVE
+#
+# gpgv is a dedicated OpenPGP signature-verification tool.
+# It accepts an explicitly supplied keyring and considers every key in that
+# keyring trusted. A keyring containing only the pinned Gentoo release key
+# would therefore express the intended trust model directly.
+#
+# gpgv is NOT used in this implementation for the following reasons:
+#
+#   1. The current isolated GPG implementation already enforces explicit
+#      primary-key and signing-subkey fingerprint pinning.
+#   2. It already validates cryptographic signatures through GPG's status
+#      interface and requires the exact expected VALIDSIG fingerprints.
+#   3. It independently checks key expiration, revocation and capabilities.
+#   4. gpgv assumes supplied keys are trustworthy and does not check whether
+#      those keys are expired or revoked. Those checks would still have to be
+#      implemented separately.
+#   5. Replacing the current verification commands with gpgv would therefore
+#      introduce another verification path without adding an independent
+#      authenticity guarantee.
+#
+# COMPARISON
+#
+# Verification property                  Current GPG implementation    gpgv alternative
+# --------------------------------------------------------------------------------------
+# Isolated temporary key environment    Yes                           Yes
+# Explicit primary fingerprint pinning  Yes                           Yes, separately enforced
+# Exact signing-subkey fingerprint      Yes                           Yes, separately enforced
+# Cryptographic signature verification Yes                           Yes
+# Machine-readable signature status    Yes                           Yes
+# Expiration checks                     Yes                           Must be implemented separately
+# Revocation checks                     Yes                           Must be implemented separately
+# Key capability checks                 Yes                           Must be implemented separately
+# Web-of-Trust dependency                No                            No
+# Additional implementation complexity No                            Yes
+# Independent security improvement      Baseline                      No
+#
+# Decision:
+# Retain the current GPG implementation. gpgv remains a technically valid
+# alternative, but switching does not improve the security guarantees already
+# enforced by the current implementation.
+#
+# Official gpgv documentation:
+# https://gnupg.org/documentation/manuals/gnupg/gpgv.html
+#
+# Official Gentoo signing-key information:
+# https://www.gentoo.org/downloads/signatures/
 
 GPG_KEYSERV="hkps://keys.gentoo.org"                                     # https://sks-keyservers.net/overview-of-pools.php
 GENTOO_EBUILD_KEYFINGERPRINT1="13EBBDBEDE7A12775DFDB1BABB572E0E2D182910" # Gentoo Linux Release Engineering (Automated Weekly Release Key) # https://www.gentoo.org/downloads/signatures/

@@ -434,17 +434,24 @@ STAGE3_PARSE_LATEST_METADATA() {
 STAGE3_PARSE_SIGNED_SHA256() {
 	local payload_file=$1
 	local filename=$2
-	awk -v expected="$filename" '
-		NF == 2 && $1 ~ /^[[:xdigit:]]{64}$/ {
-			name = $2
-			sub(/^\*/, "", name)
-			if (name == expected) {
-				count++
-				digest = tolower($1)
+	LC_ALL=C awk -v expected="$filename" '
+		{
+			sub(/\r$/, "", $0)
+			if (NF >= 2) {
+				name = $2
+				sub(/^\*/, "", name)
+				if (name == expected) {
+					count++
+					if (NF != 2 || length($1) != 64 || $1 ~ /[^[:xdigit:]]/) {
+						invalid = 1
+					} else {
+						digest = tolower($1)
+					}
+				}
 			}
 		}
 		END {
-			if (count != 1) {
+			if (count != 1 || invalid) {
 				exit 1
 			}
 			print digest
@@ -455,17 +462,33 @@ STAGE3_PARSE_SIGNED_SHA256() {
 STAGE3_PARSE_SIGNED_SHA512() {
 	local payload_file=$1
 	local filename=$2
-	awk -v expected="$filename" '
-		NF == 2 && $1 ~ /^[[:xdigit:]]{128}$/ {
-			name = $2
-			sub(/^\*/, "", name)
-			if (name == expected) {
-				count++
-				digest = tolower($1)
+	LC_ALL=C awk -v expected="$filename" '
+		{
+			sub(/\r$/, "", $0)
+			header = toupper($0)
+			if (header ~ /^#[[:space:]]*SHA512[[:space:]]+HASH[[:space:]]*$/) {
+				algorithm = "SHA512"
+				next
+			}
+			if (header ~ /^#[[:space:]]*[[:alnum:]_-]+[[:space:]]+HASH[[:space:]]*$/) {
+				algorithm = "OTHER"
+				next
+			}
+			if (algorithm == "SHA512" && NF >= 2) {
+				name = $2
+				sub(/^\*/, "", name)
+				if (name == expected) {
+					count++
+					if (NF != 2 || length($1) != 128 || $1 ~ /[^[:xdigit:]]/) {
+						invalid = 1
+					} else {
+						digest = tolower($1)
+					}
+				}
 			}
 		}
 		END {
-			if (count != 1) {
+			if (count != 1 || invalid) {
 				exit 1
 			}
 			print digest
