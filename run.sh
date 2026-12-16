@@ -321,6 +321,7 @@ CHROOT_ALL() { # DUMMY FUNCTIONS - SOURCING COMMENTED
 }
 
 if [[ "${1:-}" == "-a" ]]; then
+	SETUP_RUN_MODE="AUTOMATED"
 	printf "%s%s%s\n" "${BOLD}${GREEN}" "PRE RUNALL starting in 15 seconds - abort now to stop!" "${RESET}"
 	sleep 15
 	run_all_pre || exit $?
@@ -328,6 +329,7 @@ if [[ "${1:-}" == "-a" ]]; then
 	sleep 15
 	CHROOT_ALL
 elif [[ "${1:-}" == "-m" ]]; then
+	SETUP_RUN_MODE="MENU"
 	BANNER_SETUP_MAIN
 	printf "%s\n" "----------------------------------------------------------------------------------"
 	printf "%s%s%s\n" "${BOLD}${WHITE}" "Select:" "${RESET}"

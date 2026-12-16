@@ -27,6 +27,35 @@ assert_equal "$(DISK_VALUE_TO_BYTES 1MiB)" 1048576
 assert_equal "$(DISK_VALUE_TO_BYTES 2G)" 2000000000
 assert_equal "$(DISK_VALUE_TO_BYTES 100%)" "$DISK_SIZE_BYTES"
 
+assert_equal "$(DISK_PARTED_POSITION 1MiB)" 1048576B
+assert_equal "$(DISK_PARTED_POSITION 1G)" 1000000000B
+assert_equal "$(DISK_PARTED_POSITION 100%)" 100%
+assert_equal "$(DISK_PARTED_END_POSITION 1G)" 999999488B
+assert_equal "$(DISK_PARTED_END_POSITION 3G)" 2999999488B
+assert_equal "$(DISK_PARTED_END_POSITION 100%)" 100%
+
+DISK_LOGICAL_SECTOR_SIZE=4096
+assert_equal "$(DISK_PARTED_POSITION 1G)" 1000001536B
+assert_equal "$(DISK_PARTED_END_POSITION 1G)" 999997440B
+DISK_LOGICAL_SECTOR_SIZE=512
+
+PARTED_SAMPLE=$'/dev/sda:103400000000B:scsi:512:512:gpt:VBOX HARDDISK:;\n1:1048576B:999999999B:998951424B:primary::grub:bios_grub;'
+assert_equal "$(DISK_PARTED_FIELD "$PARTED_SAMPLE" 1 7)" grub
+assert_equal "$(DISK_PARTED_FIELD "$PARTED_SAMPLE" 1 8)" bios_grub
+
+DISK_LOGICAL_SECTOR_SIZE=512
+DISK_BYTES_MATCH_SECTOR 1048576 1048576 || fail 'Matching partition boundaries were rejected.'
+DISK_BYTES_MATCH_SECTOR 1048577 1048576 || fail 'Sector-aligned partition tolerance was rejected.'
+
+if DISK_BYTES_MATCH_SECTOR 1049088 1048576; then
+	fail 'An incorrectly positioned partition boundary was accepted.'
+fi
+
+DISK_PARTITION_FLAGS_MATCH BIOS 1 bios_grub || fail 'BIOS GRUB partition flags were rejected.'
+DISK_PARTITION_FLAGS_MATCH BIOS 2 boot || fail 'BIOS boot partition flags were rejected.'
+DISK_PARTITION_FLAGS_MATCH BIOS 3 lvm || fail 'BIOS LVM partition flags were rejected.'
+DISK_PARTITION_FLAGS_MATCH UEFI 1 'boot, esp' || fail 'UEFI EFI partition flags were rejected.'
+
 DISK_DEVICE=/dev/sda
 DISK_UPDATE_PARTITION_PATHS
 assert_equal "$GRUB_PART" /dev/sda1

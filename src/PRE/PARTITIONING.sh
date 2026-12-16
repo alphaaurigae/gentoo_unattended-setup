@@ -37,6 +37,103 @@ DISK_VALUE_TO_BYTES() {
 	return 1
 }
 
+DISK_CAPTURE_REQUIRED() {
+	printf '%s\n' "RUNNING: $*" >&2
+	local status
+	LC_ALL=C "$@"
+	status=$?
+	if ((status != 0)); then
+		printf '%s\n' "ERROR: Command failed with exit status $status: $*" >&2
+		return "$status"
+	fi
+	return 0
+}
+
+DISK_PARTED_POSITION() {
+	local value=$1
+	local bytes remainder
+	if [[ "$value" == *% ]]; then
+		printf '%s\n' "$value"
+		return 0
+	fi
+	bytes=$(DISK_VALUE_TO_BYTES "$value") || return 1
+	(( ${DISK_LOGICAL_SECTOR_SIZE:-0} > 0 )) || {
+		printf '%s\n' 'ERROR: Logical sector size is unavailable while aligning a partition boundary.' >&2
+		return 1
+	}
+	remainder=$((bytes % DISK_LOGICAL_SECTOR_SIZE))
+	if ((remainder * 2 >= DISK_LOGICAL_SECTOR_SIZE)); then
+		bytes=$((bytes + DISK_LOGICAL_SECTOR_SIZE - remainder))
+	else
+		bytes=$((bytes - remainder))
+	fi
+	printf '%sB\n' "$bytes"
+}
+
+DISK_PARTED_END_POSITION() {
+	local value=$1
+	local position bytes
+	if [[ "$value" == *% ]]; then
+		printf '%s\n' "$value"
+		return 0
+	fi
+	position=$(DISK_PARTED_POSITION "$value") || return 1
+	bytes=${position%B}
+	((bytes >= DISK_LOGICAL_SECTOR_SIZE)) || {
+		printf '%s\n' "ERROR: Partition end is smaller than one logical sector: '$value'" >&2
+		return 1
+	}
+	printf '%sB\n' "$((bytes - DISK_LOGICAL_SECTOR_SIZE))"
+}
+
+DISK_PARTED_FIELD() {
+	local table=$1
+	local partition=$2
+	local field=$3
+	awk -F: -v partition="$partition" -v field="$field" '
+		$1 == partition {
+			value = $field
+			sub(/;$/, "", value)
+			print value
+			found = 1
+			exit
+		}
+		END {
+			if (!found) {
+				exit 1
+			}
+		}
+	' <<<"$table"
+}
+
+DISK_BYTES_MATCH_SECTOR() {
+	local actual=$1
+	local expected=$2
+	local difference=$((actual - expected))
+	if ((difference < 0)); then
+		difference=$((-difference))
+	fi
+	((difference < DISK_LOGICAL_SECTOR_SIZE))
+}
+
+DISK_PARTITION_FLAGS_MATCH() {
+	local mode=$1
+	local number=$2
+	local flags=${3//[[:space:]]/}
+	case "$mode:$number:$flags" in
+		BIOS:1:bios_grub|BIOS:3:lvm|UEFI:3:lvm)
+			return 0
+			;;
+		BIOS:2:boot|BIOS:2:legacy_boot|UEFI:2:boot|UEFI:2:legacy_boot)
+			return 0
+			;;
+		UEFI:1:esp|UEFI:1:boot,esp|UEFI:1:esp,boot)
+			return 0
+			;;
+	esac
+	return 1
+}
+
 DISK_VALIDATE_RANGE() {
 	local name=$1
 	local value=$2
@@ -103,6 +200,13 @@ DISK_VALIDATE_LAYOUT() {
 	DISK_BOOT_END=$boot_end
 	DISK_MAIN_START=$main_start
 	DISK_MAIN_END=$main_end
+	DISK_GRUB_START_PARTED=$(DISK_PARTED_POSITION "$grub_start") || return 1
+	DISK_GRUB_END_PARTED=$(DISK_PARTED_END_POSITION "$grub_end") || return 1
+	DISK_BOOT_START_PARTED=$(DISK_PARTED_POSITION "$boot_start") || return 1
+	DISK_BOOT_END_PARTED=$(DISK_PARTED_END_POSITION "$boot_end") || return 1
+	DISK_MAIN_START_PARTED=$(DISK_PARTED_POSITION "$main_start") || return 1
+	DISK_MAIN_END_PARTED=$(DISK_PARTED_END_POSITION "$main_end") || return 1
+	return 0
 }
 
 DISK_UPDATE_PARTITION_PATHS() {
@@ -302,6 +406,18 @@ DISK_PREFLIGHT() {
 	DISK_WIPE_CONFIRMED=0
 	DISK_PARTITIONING_ALLOWED=0
 	local required_command device_type read_only discard_max partition_rows current_size current_sector
+	DISK_SKIP_WIPE_CONFIRMATION=${DISK_SKIP_WIPE_CONFIRMATION:-NO}
+	DISK_SKIP_WIPE_CONFIRMATION=${DISK_SKIP_WIPE_CONFIRMATION^^}
+	DISK_SKIP_PARTITION_VERIFICATION=${DISK_SKIP_PARTITION_VERIFICATION:-NO}
+	DISK_SKIP_PARTITION_VERIFICATION=${DISK_SKIP_PARTITION_VERIFICATION^^}
+	case "$DISK_SKIP_WIPE_CONFIRMATION" in
+		YES|NO) ;;
+		*) printf '%s\n' "ERROR: Invalid DISK_SKIP_WIPE_CONFIRMATION: '$DISK_SKIP_WIPE_CONFIRMATION'" >&2; return 1 ;;
+	esac
+	case "$DISK_SKIP_PARTITION_VERIFICATION" in
+		YES|NO) ;;
+		*) printf '%s\n' "ERROR: Invalid DISK_SKIP_PARTITION_VERIFICATION: '$DISK_SKIP_PARTITION_VERIFICATION'" >&2; return 1 ;;
+	esac
 	local required_commands=(lsblk findmnt readlink wipefs sgdisk parted partprobe partx udevadm blockdev dd swapon losetup findfs awk grep)
 	for required_command in "${required_commands[@]}"; do
 		command -v "$required_command" >/dev/null 2>&1 || {
@@ -412,16 +528,20 @@ DISK_DISPLAY_INFO() {
 
 DISK_CONFIRM_WIPE() {
 	local confirmation current_device current_major_minor current_size current_serial
-	printf '%s\n' "DESTRUCTIVE OPERATION: $DISK_WIPE_STANDARD will erase the selected disk: $DISK_DEVICE" >&2
-	printf '%s\n' "Type exactly: WIPE $DISK_DEVICE $DISK_WIPE_STANDARD" >&2
-	IFS= read -r -p '> ' confirmation </dev/tty || {
-		printf '%s\n' 'ERROR: No interactive terminal available for destructive confirmation.' >&2
-		return 1
-	}
-	[[ "$confirmation" == "WIPE $DISK_DEVICE $DISK_WIPE_STANDARD" ]] || {
-		printf '%s\n' 'ERROR: Destructive confirmation did not match. Nothing was wiped.' >&2
-		return 1
-	}
+	if [[ "${SETUP_RUN_MODE:-MENU}" == "AUTOMATED" && "$DISK_SKIP_WIPE_CONFIRMATION" == "YES" ]]; then
+		printf '%s\n' 'WARNING: Disk wipe confirmation skipped by configuration in automated mode.' >&2
+	else
+		printf '%s\n' "DESTRUCTIVE OPERATION: $DISK_WIPE_STANDARD will erase the selected disk: $DISK_DEVICE" >&2
+		printf '%s\n' "Type exactly: WIPE $DISK_DEVICE $DISK_WIPE_STANDARD" >&2
+		IFS= read -r -p '> ' confirmation </dev/tty || {
+			printf '%s\n' 'ERROR: No interactive terminal available for destructive confirmation.' >&2
+			return 1
+		}
+		[[ "$confirmation" == "WIPE $DISK_DEVICE $DISK_WIPE_STANDARD" ]] || {
+			printf '%s\n' 'ERROR: Destructive confirmation did not match. Nothing was wiped.' >&2
+			return 1
+		}
+	fi
 	current_device=$(readlink -f -- "$DISK_REQUESTED_PATH") || return 1
 	current_major_minor=$(lsblk -dnro MAJ:MIN "$DISK_DEVICE") || return 1
 	current_size=$(blockdev --getsize64 "$DISK_DEVICE") || return 1
@@ -567,6 +687,200 @@ PTABLES() {
 	DISK_VERIFY_PARTITION "$MAIN_PART" 3 || return 1
 }
 
+DISK_VERIFY_PARTITION_LAYOUT() {
+	local parted_output kernel_partition_rows disk_label partition_count kernel_partition_count
+	local gpt_info gpt_verify_output last_usable_sector partition_number path
+	local expected_start expected_end expected_start_bytes expected_end_bytes
+	local actual_start_sectors actual_start_bytes actual_size_bytes actual_end_bytes
+	local actual_type actual_filesystem actual_parted_filesystem actual_name actual_flags
+	local expected_flag_display expected_filesystem_display actual_filesystem_display
+	local i
+	local -a partition_paths expected_starts expected_ends expected_names
+	local -a expected_parted_filesystems expected_filesystems expected_types expected_flags
+
+	DISK_RUN_REQUIRED udevadm settle || return 1
+
+	printf '\n%s\n' 'PARTITION TABLE'
+	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" unit MiB print || return 1
+	printf '\n%s\n' 'KERNEL PARTITION DETAILS'
+	DISK_RUN_REQUIRED lsblk -o NAME,PATH,START,SIZE,FSTYPE,PARTTYPE,PARTLABEL,UUID "$DISK_DEVICE" || return 1
+
+	if [[ "$DISK_SKIP_PARTITION_VERIFICATION" == "YES" ]]; then
+		printf '%s\n' 'WARNING: Detailed partition verification skipped by configuration.'
+		return 0
+	fi
+
+	parted_output=$(DISK_CAPTURE_REQUIRED parted -m -s "$DISK_DEVICE" unit B print) || return 1
+	disk_label=$(awk -F: -v device="$DISK_DEVICE" '
+		$1 == device {
+			value = $6
+			sub(/;$/, "", value)
+			print value
+			found = 1
+			exit
+		}
+		END {
+			if (!found) {
+				exit 1
+			}
+		}
+	' <<<"$parted_output") || {
+		printf '%s\n' 'ERROR: Cannot determine the partition table type.' >&2
+		return 1
+	}
+
+	[[ "$disk_label" == "gpt" ]] || {
+		printf '%s\n' "ERROR: Expected GPT partition table, detected: '$disk_label'" >&2
+		return 1
+	}
+
+	partition_count=$(awk -F: '$1 ~ /^[0-9]+$/ { count++ } END { print count+0 }' <<<"$parted_output")
+	[[ "$partition_count" == 3 ]] || {
+		printf '%s\n' "ERROR: Expected exactly 3 partitions, detected: $partition_count" >&2
+		return 1
+	}
+
+	kernel_partition_rows=$(DISK_CAPTURE_REQUIRED lsblk -nrpo NAME,TYPE "$DISK_DEVICE") || return 1
+	kernel_partition_count=$(awk '$2 == "part" { count++ } END { print count+0 }' <<<"$kernel_partition_rows")
+	[[ "$kernel_partition_count" == 3 ]] || {
+		printf '%s\n' "ERROR: Kernel exposes $kernel_partition_count partitions instead of 3." >&2
+		return 1
+	}
+
+	gpt_info=$(DISK_CAPTURE_REQUIRED sgdisk --print "$DISK_DEVICE") || return 1
+	printf '\n%s\n' 'GPT INFORMATION'
+	printf '%s\n' "$gpt_info"
+
+	last_usable_sector=$(sed -nE 's/.*last usable sector is ([0-9]+).*/\1/ip' <<<"$gpt_info")
+	[[ "$last_usable_sector" =~ ^[0-9]+$ ]] || {
+		printf '%s\n' 'ERROR: Cannot determine the last usable GPT sector.' >&2
+		return 1
+	}
+
+	gpt_verify_output=$(DISK_CAPTURE_REQUIRED sgdisk --verify "$DISK_DEVICE") || return 1
+	printf '\n%s\n' 'GPT INTEGRITY'
+	printf '%s\n' "$gpt_verify_output"
+	[[ "$gpt_verify_output" == *"No problems found."* ]] || {
+		printf '%s\n' 'ERROR: GPT integrity verification failed.' >&2
+		return 1
+	}
+
+	partition_paths=("$GRUB_PART" "$BOOT_PART" "$MAIN_PART")
+	expected_starts=("$DISK_GRUB_START" "$DISK_BOOT_START" "$DISK_MAIN_START")
+	expected_ends=("$DISK_GRUB_END" "$DISK_BOOT_END" "$DISK_MAIN_END")
+
+	case "$BOOTINITVAR" in
+		BIOS)
+			expected_names=(grub boot mainfs)
+			expected_parted_filesystems=('' "${FILESYSTEM_BOOT,,}" '')
+			expected_filesystems=('' "${FILESYSTEM_BOOT,,}" '')
+			expected_types=(
+				21686148-6449-6E6F-744E-656564454649
+				0FC63DAF-8483-4772-8E79-3D69D8477DE4
+				E6D6D379-F507-44C2-A23C-238F2A3DF928
+			)
+			expected_flags=(bios_grub boot lvm)
+			;;
+		UEFI)
+			expected_names=(efi boot mainfs)
+			expected_parted_filesystems=(fat32 "${FILESYSTEM_BOOT,,}" '')
+			expected_filesystems=(vfat "${FILESYSTEM_BOOT,,}" '')
+			expected_types=(
+				C12A7328-F81F-11D2-BA4B-00A0C93EC93B
+				0FC63DAF-8483-4772-8E79-3D69D8477DE4
+				E6D6D379-F507-44C2-A23C-238F2A3DF928
+			)
+			expected_flags=(esp/boot boot lvm)
+			;;
+		*)
+			printf '%s\n' "ERROR: Unsupported boot mode: '$BOOTINITVAR'" >&2
+			return 1
+			;;
+	esac
+
+	printf '\n%s\n' 'PARTITION VERIFICATION'
+	for ((i = 0; i < 3; i++)); do
+		partition_number=$((i + 1))
+		path=${partition_paths[$i]}
+		DISK_VERIFY_PARTITION "$path" "$partition_number" || return 1
+
+		expected_start_bytes=$(DISK_VALUE_TO_BYTES "${expected_starts[$i]}") || return 1
+		if [[ "${expected_ends[$i]}" == "100%" ]]; then
+			expected_end_bytes=$(((last_usable_sector + 1) * DISK_LOGICAL_SECTOR_SIZE))
+		else
+			expected_end_bytes=$(DISK_VALUE_TO_BYTES "${expected_ends[$i]}") || return 1
+		fi
+
+		actual_start_sectors=$(lsblk -dnro START "$path") || return 1
+		[[ "$actual_start_sectors" =~ ^[0-9]+$ ]] || {
+			printf '%s\n' "ERROR: Cannot determine starting sector of $path." >&2
+			return 1
+		}
+		actual_start_bytes=$((actual_start_sectors * 512))
+		actual_size_bytes=$(blockdev --getsize64 "$path") || return 1
+		[[ "$actual_size_bytes" =~ ^[0-9]+$ ]] || {
+			printf '%s\n' "ERROR: Cannot determine size of $path." >&2
+			return 1
+		}
+		actual_end_bytes=$((actual_start_bytes + actual_size_bytes))
+
+		actual_type=$(lsblk -dnro PARTTYPE "$path") || return 1
+		actual_type=${actual_type^^}
+		actual_filesystem=$(lsblk -dnro FSTYPE "$path") || return 1
+		actual_filesystem=${actual_filesystem,,}
+		actual_parted_filesystem=$(DISK_PARTED_FIELD "$parted_output" "$partition_number" 6) || return 1
+		actual_name=$(DISK_PARTED_FIELD "$parted_output" "$partition_number" 7) || return 1
+		actual_flags=$(DISK_PARTED_FIELD "$parted_output" "$partition_number" 8) || return 1
+		actual_parted_filesystem=${actual_parted_filesystem,,}
+
+		expected_flag_display=${expected_flags[$i]}
+		expected_filesystem_display=${expected_filesystems[$i]:-none}
+		actual_filesystem_display=${actual_filesystem:-none}
+
+		printf '\nPartition %s: %s\n' "$partition_number" "$path"
+		printf '  Start:              expected=%s actual=%s bytes\n' "$expected_start_bytes" "$actual_start_bytes"
+		printf '  End (exclusive):    expected=%s actual=%s bytes\n' "$expected_end_bytes" "$actual_end_bytes"
+		printf '  Size:               %s bytes\n' "$actual_size_bytes"
+		printf '  Partition type:     expected=%s actual=%s\n' "${expected_types[$i]}" "$actual_type"
+		printf '  Partition name:     expected=%s actual=%s\n' "${expected_names[$i]}" "$actual_name"
+		printf '  Parted filesystem:  expected=%s actual=%s\n' "${expected_parted_filesystems[$i]:-none}" "${actual_parted_filesystem:-none}"
+		printf '  Partition flags:    expected=%s actual=%s\n' "$expected_flag_display" "${actual_flags:-none}"
+		printf '  Filesystem:         expected=%s actual=%s\n' "$expected_filesystem_display" "$actual_filesystem_display"
+
+		DISK_BYTES_MATCH_SECTOR "$actual_start_bytes" "$expected_start_bytes" || {
+			printf '%s\n' "ERROR: Partition $partition_number has an incorrect start boundary." >&2
+			return 1
+		}
+		DISK_BYTES_MATCH_SECTOR "$actual_end_bytes" "$expected_end_bytes" || {
+			printf '%s\n' "ERROR: Partition $partition_number has an incorrect end boundary." >&2
+			return 1
+		}
+		[[ "$actual_type" == "${expected_types[$i]}" ]] || {
+			printf '%s\n' "ERROR: Partition $partition_number has an incorrect GPT type." >&2
+			return 1
+		}
+		[[ "$actual_name" == "${expected_names[$i]}" ]] || {
+			printf '%s\n' "ERROR: Partition $partition_number has an incorrect GPT name." >&2
+			return 1
+		}
+		[[ "$actual_parted_filesystem" == "${expected_parted_filesystems[$i]}" ]] || {
+			printf '%s\n' "ERROR: Partition $partition_number has an incorrect partition filesystem type." >&2
+			return 1
+		}
+		[[ "$actual_filesystem" == "${expected_filesystems[$i]}" ]] || {
+			printf '%s\n' "ERROR: Partition $partition_number has an incorrect detected filesystem." >&2
+			return 1
+		}
+		DISK_PARTITION_FLAGS_MATCH "$BOOTINITVAR" "$partition_number" "$actual_flags" || {
+			printf '%s\n' "ERROR: Partition $partition_number has incorrect flags." >&2
+			return 1
+		}
+	done
+
+	printf '\n%s\n' 'SUCCESS: GPT integrity and partition layout verification passed.'
+	return 0
+}
+
 MAKEFS_BOOT() {
 	local mkfs_command="mkfs.${FILESYSTEM_BOOT}"
 	command -v "$mkfs_command" >/dev/null 2>&1 || {
@@ -593,17 +907,18 @@ PARTITIONING_BIOS() { # LVM on LUKS https://wiki.archlinux.org/index.php/GNU_Par
 	# parted -s $HDD1 rm 2
 	# parted -s $HDD1 rm 3
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mklabel gpt || return 1 # GUID Part-Table
-	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$DISK_GRUB_START" "$DISK_GRUB_END" || return 1 # The BIOS boot partition is needed when a GPT partition layout is used with GRUB2 in PC/BIOS mode.
+	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$DISK_GRUB_START_PARTED" "$DISK_GRUB_END_PARTED" || return 1 # The BIOS boot partition is needed when a GPT partition layout is used with GRUB2 in PC/BIOS mode.
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" name 1 grub || return 1 # https://wiki.gentoo.org/wiki/Handbook:AMD64/Installation/Disks#GPT
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 1 bios_grub on || return 1
-	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_BOOT" "$DISK_BOOT_START" "$DISK_BOOT_END" || return 1
+	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_BOOT" "$DISK_BOOT_START_PARTED" "$DISK_BOOT_END_PARTED" || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" name 2 boot || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 2 boot on || return 1
-	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_MAIN" "$DISK_MAIN_START" "$DISK_MAIN_END" || return 1
+	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_MAIN" "$DISK_MAIN_START_PARTED" "$DISK_MAIN_END_PARTED" || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" name 3 mainfs || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 3 lvm on || return 1
 	PTABLES || return 1
-	MAKEFS_BOOT
+	MAKEFS_BOOT || return 1
+	DISK_VERIFY_PARTITION_LAYOUT
 }
 
 PARTITIONING_UEFI() { # EFI + LVM on LUKS
@@ -616,17 +931,18 @@ PARTITIONING_UEFI() { # EFI + LVM on LUKS
 	# parted -s $HDD1 rm 2
 	# parted -s $HDD1 rm 3
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mklabel gpt || return 1
-	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary fat32 "$DISK_GRUB_START" "$DISK_GRUB_END" || return 1
+	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary fat32 "$DISK_GRUB_START_PARTED" "$DISK_GRUB_END_PARTED" || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" name 1 efi || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 1 esp on || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 1 boot on || return 1
-	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_BOOT" "$DISK_BOOT_START" "$DISK_BOOT_END" || return 1
+	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_BOOT" "$DISK_BOOT_START_PARTED" "$DISK_BOOT_END_PARTED" || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" name 2 boot || return 1 # Noot part not required when booting in EFI/UEFI mode.
-	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_MAIN" "$DISK_MAIN_START" "$DISK_MAIN_END" || return 1
+	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" mkpart primary "$FILESYSTEM_MAIN" "$DISK_MAIN_START_PARTED" "$DISK_MAIN_END_PARTED" || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" name 3 mainfs || return 1
 	DISK_RUN_REQUIRED parted -s "$DISK_DEVICE" set 3 lvm on || return 1
 	PTABLES || return 1
-	MAKEFS_BOOT
+	MAKEFS_BOOT || return 1
+	DISK_VERIFY_PARTITION_LAYOUT
 }
 
 PARTITIONING_MAIN() {
