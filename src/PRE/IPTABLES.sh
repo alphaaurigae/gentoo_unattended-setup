@@ -870,8 +870,8 @@ IPTABLES() {
 		return 1
 	}
 	IPTABLES_RUN "$TMPDIR_RULES"
+	iptables -L -n -v
 	STATUS=$?
 	rm -rf -- "$TMPDIR_RULES"
 	return "$STATUS"
-	iptables -L -n -v
 }
