@@ -328,19 +328,38 @@ if [[ "${1:-}" == "-a" ]]; then
 	printf "%s%s%s\n" "${BOLD}${GREEN}" "CHROOT RUNALL starting in 15 seconds - abort now to stop!" "${RESET}"
 	sleep 15
 	CHROOT_ALL
+
 elif [[ "${1:-}" == "-m" ]]; then
 	SETUP_RUN_MODE="MENU"
-	BANNER_SETUP_MAIN
-	printf "%s\n" "----------------------------------------------------------------------------------"
-	printf "%s%s%s\n" "${BOLD}${WHITE}" "Select:" "${RESET}"
-	printf "%s\n" "[1] --> PRE (Preparation of chroot (Format disks, load stage3 etc ...)"
-	printf "%s\n" "[2] --> CHROOT (Enter chroot)"
-	read -rp "> " stage_choice
-	case $stage_choice in
-		1) PRE_MENU || exit $? ;;
-		2) CHROOT_MENU ;;
-		*) echo "Invalid option" ;;
-	esac
+
+	while :; do
+		BANNER_SETUP_MAIN
+		printf "%s\n" "----------------------------------------------------------------------------------"
+		printf "%s%s%s\n" "${BOLD}${WHITE}" "Select:" "${RESET}"
+		printf "%s\n" "[1] --> PRE (Preparation of chroot (Format disks, load stage3 etc ...)"
+		printf "%s\n" "[2] --> CHROOT (Enter chroot)"
+		printf "%s\n" "Type 'exit' to quit."
+
+		if ! read -rp "> " stage_choice; then
+			break
+		fi
+
+		case "$stage_choice" in
+			1)
+				PRE_MENU || exit $?
+				;;
+			2)
+				CHROOT_MENU
+				;;
+			exit|quit|q)
+				break
+				;;
+			*)
+				printf "%s\n" "Invalid option"
+				;;
+		esac
+	done
+
 else
 	BANNER_GENTOO_UNATTENDED_TOPLEVEL
 	printf "%s\n" "----------------------------------------------------------------------------------"
