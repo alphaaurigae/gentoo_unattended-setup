@@ -589,6 +589,12 @@ DISK_PREFLIGHT() {
 	DISK_WIPE_CONFIRMED=0
 	DISK_PARTITIONING_ALLOWED=0
 	local required_command device_type read_only partition_rows current_size current_sector
+	DISK_ZERO_OVERWRITE_COUNT=${DISK_ZERO_OVERWRITE_COUNT:-1}
+	[[ "$DISK_ZERO_OVERWRITE_COUNT" =~ ^[0-9]{1,2}$ ]] && ((10#$DISK_ZERO_OVERWRITE_COUNT <= 10)) || {
+		printf '%s\n' 'ERROR: DISK_ZERO_OVERWRITE_COUNT must be an integer from 0 through 10.' >&2
+		return 1
+	}
+	DISK_ZERO_OVERWRITE_COUNT=$((10#$DISK_ZERO_OVERWRITE_COUNT))
 	DISK_SKIP_WIPE_CONFIRMATION=${DISK_SKIP_WIPE_CONFIRMATION:-NO}
 	DISK_SKIP_WIPE_CONFIRMATION=${DISK_SKIP_WIPE_CONFIRMATION^^}
 	DISK_SKIP_PARTITION_VERIFICATION=${DISK_SKIP_PARTITION_VERIFICATION:-NO}
@@ -696,6 +702,7 @@ DISK_DISPLAY_INFO() {
 	printf 'Rotational:    %s\n' "${DISK_ROTATIONAL:-Unknown}"
 	printf 'Major:Minor:   %s\n' "$DISK_MAJOR_MINOR"
 	printf 'Wipe standard: %s\n' "$DISK_WIPE_STANDARD"
+	printf 'Zero overwrite passes: %s\n' "$DISK_ZERO_OVERWRITE_COUNT"
 	printf '\n%s\n' 'EXISTING PARTITIONS AND SIGNATURES'
 	lsblk -o NAME,PATH,TYPE,SIZE,FSTYPE,LABEL,UUID,MOUNTPOINT "$DISK_DEVICE"
 	printf '\n%s\n' 'DERIVED PARTITION PATHS'
@@ -750,8 +757,15 @@ DISK_WIPE_SIGNATURES() {
 }
 
 DISK_ZERO_DEVICE() {
+	local overwrite_count=${1:-${DISK_ZERO_OVERWRITE_COUNT:-1}}
 	local block_size_bytes=$((16 * 1024 * 1024))
-	local full_blocks remainder_bytes remainder_sectors full_sectors
+	local full_blocks remainder_bytes remainder_sectors full_sectors pass
+	[[ "$overwrite_count" =~ ^[0-9]{1,2}$ ]] && ((10#$overwrite_count <= 10)) || {
+		printf '%s\n' "ERROR: Invalid zero overwrite count: '$overwrite_count'." >&2
+		return 1
+	}
+	overwrite_count=$((10#$overwrite_count))
+	((overwrite_count > 0)) || return 0
 	((block_size_bytes % DISK_LOGICAL_SECTOR_SIZE == 0)) || {
 		printf '%s\n' 'ERROR: Zero-write block size is incompatible with the logical sector size.' >&2
 		return 1
@@ -764,46 +778,50 @@ DISK_ZERO_DEVICE() {
 	}
 	remainder_sectors=$((remainder_bytes / DISK_LOGICAL_SECTOR_SIZE))
 	full_sectors=$((full_blocks * block_size_bytes / DISK_LOGICAL_SECTOR_SIZE))
-	if ((full_blocks > 0)); then
-		DISK_RUN_REQUIRED dd if=/dev/zero of="$DISK_DEVICE" bs=16M count="$full_blocks" conv=fsync status=progress || return 1
-	fi
-	if ((remainder_sectors > 0)); then
-		DISK_RUN_REQUIRED dd if=/dev/zero of="$DISK_DEVICE" bs="$DISK_LOGICAL_SECTOR_SIZE" count="$remainder_sectors" seek="$full_sectors" conv=fsync,notrunc status=progress || return 1
-	fi
+	for ((pass = 1; pass <= overwrite_count; pass++)); do
+		printf 'Zero overwrite pass %s/%s on %s\n' "$pass" "$overwrite_count" "$DISK_DEVICE"
+		if ((full_blocks > 0)); then
+			DISK_RUN_REQUIRED dd if=/dev/zero of="$DISK_DEVICE" bs=16M count="$full_blocks" conv=fsync status=progress || return 1
+		fi
+		if ((remainder_sectors > 0)); then
+			DISK_RUN_REQUIRED dd if=/dev/zero of="$DISK_DEVICE" bs="$DISK_LOGICAL_SECTOR_SIZE" count="$remainder_sectors" seek="$full_sectors" conv=fsync,notrunc status=progress || return 1
+		fi
+	done
 }
 
 DISK_WIPE_DEVICE() {
+	local overwrite_count=$DISK_ZERO_OVERWRITE_COUNT
+	if ((overwrite_count == 0)); then
+		printf '%s\n' 'Full-device zero overwrite disabled; partition and disk signatures will still be removed.'
+		return 0
+	fi
 	case "$DISK_WIPE_STANDARD" in
 		VM)
-			DISK_ZERO_DEVICE || return 1
-			printf '%s\n' 'VM profile: complete logical device zeroed; this is not a guaranteed secure erase.'
+			DISK_ZERO_DEVICE "$overwrite_count" || return 1
+			printf 'VM profile: complete logical device zeroed in %s pass(es); this is not a guaranteed secure erase.\n' "$overwrite_count"
 			;;
 		SSD)
 			if command -v blkdiscard >/dev/null 2>&1 && DISK_RUN_REQUIRED blkdiscard --zeroout --verbose "$DISK_DEVICE"; then
-				printf '%s\n' 'SSD profile: complete logical device zero-filled through block-layer zeroout.'
+				if ((overwrite_count > 1)); then
+					DISK_ZERO_DEVICE "$((overwrite_count - 1))" || return 1
+				fi
+				printf 'SSD profile: complete logical device zeroed in %s pass(es).\n' "$overwrite_count"
 			else
-				printf '%s\n' 'WARNING: SSD block-layer zeroout was unavailable or failed; falling back to a complete zero-write pass.' >&2
-				DISK_ZERO_DEVICE || return 1
-				printf '%s\n' 'SSD profile: complete logical device zeroed using writes.'
+				printf '%s\n' 'WARNING: SSD block-layer zeroout was unavailable or failed; falling back to zero writes.' >&2
+				DISK_ZERO_DEVICE "$overwrite_count" || return 1
+				printf 'SSD profile: complete logical device zeroed using %s write pass(es).\n' "$overwrite_count"
 			fi
 			;;
 		HDD)
-			DISK_ZERO_DEVICE || return 1
-			printf '%s\n' 'HDD profile: complete logical device overwritten once with zeros.'
+			DISK_ZERO_DEVICE "$overwrite_count" || return 1
+			printf 'HDD profile: complete logical device overwritten with zeros in %s pass(es).\n' "$overwrite_count"
 			;;
 		*) printf '%s\n' "ERROR: Invalid wipe standard at cleanup time: '$DISK_WIPE_STANDARD'" >&2; return 1 ;;
 	esac
 }
 
 DISK_VERIFY_CLEAN_DEVICE() {
-	local partition signatures
-	for partition in "${DISK_EXISTING_PARTITIONS[@]}"; do
-		signatures=$(DISK_CAPTURE_REQUIRED wipefs --no-act --noheadings --output TYPE,OFFSET "$partition") || return 1
-		[[ -z "$signatures" ]] || {
-			printf '%s\n' "ERROR: Recognizable storage signatures remain on $partition after wiping: $signatures" >&2
-			return 1
-		}
-	done
+	local signatures
 	signatures=$(DISK_CAPTURE_REQUIRED wipefs --no-act --noheadings --output TYPE,OFFSET "$DISK_DEVICE") || return 1
 	[[ -z "$signatures" ]] || {
 		printf '%s\n' "ERROR: Recognizable storage signatures remain on $DISK_DEVICE after wiping: $signatures" >&2

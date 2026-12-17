@@ -10,6 +10,7 @@ MAIN_SIZE="3GiB 100%" # (!changeme) Primary partition start/end
 
 DISK_SKIP_WIPE_CONFIRMATION="NO"
 DISK_SKIP_PARTITION_VERIFICATION="NO"
+DISK_ZERO_OVERWRITE_COUNT="1"
 
 ## PROFILE
 STAGE3DEFAULT="latest-stage3-amd64-$STAGE3TAG" # Latest-stage3-amd64; latest-stage3-amd64-systemd; latest-stage3-amd64-nomultilib; latest-stage3-amd64-hardened; latest-stage3-amd64-hardened-selinux; latest-stage3-amd64-hardened-selinux+nomultilib; latest-stage3-amd64-hardened+nomultilib
