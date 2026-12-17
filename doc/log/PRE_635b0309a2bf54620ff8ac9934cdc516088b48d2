@@ -1,0 +1,932 @@
+05:26:47 [mmmm@mmmm-System-Product-Name:~/Desktop]$ ssh-keygen -f '/home/mmmm/.ssh/known_hosts' -R '192.168.2.96'
+# Host 192.168.2.96 found: line 7
+# Host 192.168.2.96 found: line 8
+# Host 192.168.2.96 found: line 9
+/home/mmmm/.ssh/known_hosts updated.
+Original contents retained as /home/mmmm/.ssh/known_hosts.old
+05:26:49 [mmmm@mmmm-System-Product-Name:~/Desktop]$ ssh root@192.168.2.96
+The authenticity of host '192.168.2.96 (192.168.2.96)' can't be established.
+ED25519 key fingerprint is: SHA256:VKAwPknMWn/koqqchmIZYUkq39o6PGDY5kJTg3zAUDg
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added '192.168.2.96' (ED25519) to the list of known hosts.
+(root@192.168.2.96) Password: 
+Welcome to the Gentoo Linux Minimal Installation CD!
+
+The root password on this system has been auto-scrambled for security.
+
+If any ethernet adapters were detected at boot, they should be auto-configured
+if DHCP is available on your network.  Type "net-setup eth0" to specify eth0 IP
+address settings by hand.
+
+Check /etc/kernels/kernel-config-* for kernel configuration(s).
+The latest version of the Handbook is always available from the Gentoo web
+site by typing "links https://wiki.gentoo.org/wiki/Handbook".
+
+To start an ssh server on this system, type "/etc/init.d/sshd start".  If you
+need to log in remotely as root, type "passwd root" to reset root's password
+to a known value.
+
+Please report any bugs you find to https://bugs.gentoo.org. Be sure to include
+detailed information about how to reproduce the bug you are reporting.
+
+Thank you for using Gentoo Linux!
+Last login: Thu Dec 17 04:25:24 UTC 2026 from 192.168.2.216 on pts/0
+p200300d1b734794e6dd5d9ef8ce55e4f ~ # cd gentoo_unattended-setup/
+p200300d1b734794e6dd5d9ef8ce55e4f ~/gentoo_unattended-setup # ./run.sh -m
+ ▗▄▄▖▗▄▄▄▖▗▄▄▄▖▗▖ ▗▖▗▄▄▖     ▗▖  ▗▖ ▗▄▖ ▗▄▄▄▖▗▖  ▗▖
+▐▌   ▐▌     █  ▐▌ ▐▌▐▌ ▐▌    ▐▛▚▞▜▌▐▌ ▐▌  █  ▐▛▚▖▐▌
+ ▝▀▚▖▐▛▀▀▘  █  ▐▌ ▐▌▐▛▀▘     ▐▌  ▐▌▐▛▀▜▌  █  ▐▌ ▝▜▌
+▗▄▄▞▘▐▙▄▄▖  █  ▝▚▄▞▘▐▌       ▐▌  ▐▌▐▌ ▐▌▗▄█▄▖▐▌  ▐▌
+----------------------------------------------------------------------------------
+Select:
+[1] --> PRE (Preparation of chroot (Format disks, load stage3 etc ...)
+[2] --> CHROOT (Enter chroot)
+> 1
+▗▄▄▖ ▗▄▄▖ ▗▄▄▄▖▗▄▄▖  ▗▄▖ ▗▄▄▖ ▗▄▄▄▖     ▗▄▄▖▗▖ ▗▖▗▄▄▖  ▗▄▖  ▗▄▖▗▄▄▄▖
+▐▌ ▐▌▐▌ ▐▌▐▌   ▐▌ ▐▌▐▌ ▐▌▐▌ ▐▌▐▌       ▐▌   ▐▌ ▐▌▐▌ ▐▌▐▌ ▐▌▐▌ ▐▌ █  
+▐▛▀▘ ▐▛▀▚▖▐▛▀▀▘▐▛▀▘ ▐▛▀▜▌▐▛▀▚▖▐▛▀▀▘    ▐▌   ▐▛▀▜▌▐▛▀▚▖▐▌ ▐▌▐▌ ▐▌ █  
+▐▌   ▐▌ ▐▌▐▙▄▄▖▐▌   ▐▌ ▐▌▐▌ ▐▌▐▙▄▄▖    ▝▚▄▄▖▐▌ ▐▌▐▌ ▐▌▝▚▄▞▘▝▚▄▞▘ █  
+Stage:
+  PRE_STEPS — Choose steps (e.g. 1,2-4), 'all', 'groups', 'menu', 'back':
+Individual Steps:
+ [1] --> IPTABLES
+ [2] --> INIT
+ [3] --> PARTITIONING_MAIN
+ [4] --> CRYPTSETUP
+ [5] --> LVMSETUP
+ [6] --> STAGE3
+ [7] --> MNTFS
+ [8] --> COPY_CONFIGS
+ [9] --> MAKECONF
+Groups:
+ [21] --> [1],[2]
+ [22] --> [3],[4]
+ [23] --> [5],[6]
+ [24] --> [7],[8],[9]
+ [25] --> [2],[3],[4],[5],[6],[7],[8],[9]
+ [26] --> [1],[2],[3],[4],[5],[6],[7],[8],[9]
+> 26
+Detected 1 non-loopback network interface(s); policy covers all interfaces.
+WARNING: This setup replaces the complete IPv4 filter table and, when enabled, the complete IPv6 filter table.
+WARNING: Do not run it alongside UFW, firewalld, Docker-managed filter rules, or another filter-table owner.
+Validating IPv4 firewall rules...
+Flushing chain `INPUT'
+Flushing chain `FORWARD'
+Flushing chain `OUTPUT'
+ACCEPT  all opt -- in lo out *  0.0.0.0/0  -> 0.0.0.0/0  
+ACCEPT  all opt -- in * out lo  0.0.0.0/0  -> 0.0.0.0/0  
+DROP  all opt -- in !lo out *  127.0.0.0/8  -> 0.0.0.0/0  
+DROP  all opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   ctstate INVALID
+DROP  all opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   ctstate INVALID
+ACCEPT  all opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   ctstate RELATED,ESTABLISHED
+ACCEPT  all opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   ctstate RELATED,ESTABLISHED
+ACCEPT  icmp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   icmptype 3 code 4
+ACCEPT  udp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   udp spt:67 dpt:68
+ACCEPT  udp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   udp spt:68 dpt:67
+ACCEPT  icmp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   icmptype 3 ctstate RELATED
+ACCEPT  icmp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   icmptype 11 ctstate RELATED
+ACCEPT  icmp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   icmptype 12 ctstate RELATED
+ACCEPT  icmp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   icmptype 3 ctstate RELATED
+ACCEPT  icmp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   icmptype 11 ctstate RELATED
+ACCEPT  icmp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   icmptype 12 ctstate RELATED
+ACCEPT  icmp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   icmptype 8 limit: avg 5/sec burst 10
+ACCEPT  icmp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   icmptype 8
+TCP_GUARD_DROP  tcp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   tcp flags:0x17/0x02 #conn src/32 > 20
+TCP_GUARD_DROP  tcp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   tcp flags:0x17/0x02 recent: CHECK seconds: 10 hit_count: 20 name: pre_syn4 side: source mask: 255.255.255.255
+  tcp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   tcp flags:0x17/0x02 recent: SET name: pre_syn4 side: source mask: 255.255.255.255
+TCP_GUARD_DROP  tcp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   tcp flags:0x17/0x02 limit: above 10/sec burst 200 mode srcip htable-expire 600000
+TCP_GUARD_DROP  tcp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   tcp flags:0x17/0x02 limit: above 50/sec burst 1000 mode srcip htable-expire 600000 srcmask 24
+RETURN  tcp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   tcp flags:0x17/0x02 limit: avg 100/sec burst 1000
+TCP_GUARD_DROP  tcp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   tcp flags:0x17/0x02
+LOG  all opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "PRE_TCP_GUARD_DROP: "
+DROP  all opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0  
+SSH_IN  tcp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   tcp dpt:22 ctstate NEW
+SSH_DROP  tcp opt -- in * out *  10.0.0.0/8  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW #conn src/32 > 3
+SSH_DROP  tcp opt -- in * out *  10.0.0.0/8  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW limit: above 4/min burst 3 mode srcip htable-expire 600000
+SSH_DROP  tcp opt -- in * out *  10.0.0.0/8  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW recent: CHECK seconds: 600 hit_count: 4 TTL-Match name: pre_ssh4_recent side: source mask: 255.255.255.255
+  tcp opt -- in * out *  10.0.0.0/8  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW recent: SET name: pre_ssh4_recent side: source mask: 255.255.255.255
+TCP_GUARD  tcp opt -- in * out *  10.0.0.0/8  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW
+ACCEPT  tcp opt -- in * out *  10.0.0.0/8  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW
+ACCEPT  tcp opt -- in * out *  10.0.0.0/8  -> 0.0.0.0/0   tcp dpt:22 flags:!0x17/0x02 ctstate NEW
+SSH_DROP  tcp opt -- in * out *  172.16.0.0/12  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW #conn src/32 > 3
+SSH_DROP  tcp opt -- in * out *  172.16.0.0/12  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW limit: above 4/min burst 3 mode srcip htable-expire 600000
+SSH_DROP  tcp opt -- in * out *  172.16.0.0/12  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW recent: CHECK seconds: 600 hit_count: 4 TTL-Match name: pre_ssh4_recent side: source mask: 255.255.255.255
+  tcp opt -- in * out *  172.16.0.0/12  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW recent: SET name: pre_ssh4_recent side: source mask: 255.255.255.255
+TCP_GUARD  tcp opt -- in * out *  172.16.0.0/12  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW
+ACCEPT  tcp opt -- in * out *  172.16.0.0/12  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW
+ACCEPT  tcp opt -- in * out *  172.16.0.0/12  -> 0.0.0.0/0   tcp dpt:22 flags:!0x17/0x02 ctstate NEW
+SSH_DROP  tcp opt -- in * out *  192.168.0.0/16  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW #conn src/32 > 3
+SSH_DROP  tcp opt -- in * out *  192.168.0.0/16  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW limit: above 4/min burst 3 mode srcip htable-expire 600000
+SSH_DROP  tcp opt -- in * out *  192.168.0.0/16  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW recent: CHECK seconds: 600 hit_count: 4 TTL-Match name: pre_ssh4_recent side: source mask: 255.255.255.255
+  tcp opt -- in * out *  192.168.0.0/16  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW recent: SET name: pre_ssh4_recent side: source mask: 255.255.255.255
+TCP_GUARD  tcp opt -- in * out *  192.168.0.0/16  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW
+ACCEPT  tcp opt -- in * out *  192.168.0.0/16  -> 0.0.0.0/0   tcp flags:0x17/0x02 ctstate NEW
+ACCEPT  tcp opt -- in * out *  192.168.0.0/16  -> 0.0.0.0/0   tcp dpt:22 flags:!0x17/0x02 ctstate NEW
+SSH_DROP  all opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0  
+LOG  all opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "PRE_SSH_DROP: "
+DROP  all opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0  
+ACCEPT  udp opt -- in * out *  0.0.0.0/0  -> 1.1.1.2   udp dpt:53 ctstate NEW
+ACCEPT  tcp opt -- in * out *  0.0.0.0/0  -> 1.1.1.2   tcp dpt:53 ctstate NEW
+ACCEPT  udp opt -- in * out *  0.0.0.0/0  -> 1.0.0.2   udp dpt:53 ctstate NEW
+ACCEPT  tcp opt -- in * out *  0.0.0.0/0  -> 1.0.0.2   tcp dpt:53 ctstate NEW
+ACCEPT  udp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   udp dpt:123 ctstate NEW
+ACCEPT  tcp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   tcp dpt:80 flags:0x17/0x02 ctstate NEW
+ACCEPT  tcp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   tcp dpt:443 flags:0x17/0x02 ctstate NEW
+ACCEPT  tcp opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   tcp dpt:873 flags:0x17/0x02 ctstate NEW
+LOG  all opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "PRE_FW_INPUT_DROP: "
+LOG  all opt -- in * out *  0.0.0.0/0  -> 0.0.0.0/0   limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "PRE_FW_OUTPUT_DROP: "
+Validating IPv6 firewall rules...
+Flushing chain `INPUT'
+Flushing chain `FORWARD'
+Flushing chain `OUTPUT'
+ACCEPT  all opt -- in lo out *  ::/0  -> ::/0  
+ACCEPT  all opt -- in * out lo  ::/0  -> ::/0  
+DROP  all opt -- in !lo out *  ::1  -> ::/0  
+ACCEPT  ipv6-icmp opt -- in * out *  ::  -> ff02::2   ipv6-icmptype 133 HL match HL == 255
+ACCEPT  ipv6-icmp opt -- in * out *  fe80::/10  -> ff02::2   ipv6-icmptype 133 HL match HL == 255
+ACCEPT  ipv6-icmp opt -- in * out *  fe80::/10  -> ::/0   ipv6-icmptype 134 HL match HL == 255
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 135 HL match HL == 255
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 136 HL match HL == 255
+ACCEPT  ipv6-icmp opt -- in * out *  fe80::/10  -> ::/0   ipv6-icmptype 137 HL match HL == 255
+ACCEPT  ipv6-icmp opt -- in * out *  fe80::/10  -> ::/0   ipv6-icmptype 130 HL match HL == 1
+ACCEPT  ipv6-icmp opt -- in * out *  fe80::/10  -> ::/0   ipv6-icmptype 131 HL match HL == 1
+ACCEPT  ipv6-icmp opt -- in * out *  fe80::/10  -> ::/0   ipv6-icmptype 132 HL match HL == 1
+ACCEPT  ipv6-icmp opt -- in * out *  fe80::/10  -> ::/0   ipv6-icmptype 143 HL match HL == 1
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 133 HL match HL == 255
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 135 HL match HL == 255
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 136 HL match HL == 255
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 130 HL match HL == 1
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 131 HL match HL == 1
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 132 HL match HL == 1
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 143 HL match HL == 1
+DROP  all opt -- in * out *  ::/0  -> ::/0   ctstate INVALID
+DROP  all opt -- in * out *  ::/0  -> ::/0   ctstate INVALID
+ACCEPT  all opt -- in * out *  ::/0  -> ::/0   ctstate RELATED,ESTABLISHED
+ACCEPT  all opt -- in * out *  ::/0  -> ::/0   ctstate RELATED,ESTABLISHED
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 2
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 1 ctstate RELATED
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 3 ctstate RELATED
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 4 ctstate RELATED
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 1 ctstate RELATED
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 2 ctstate RELATED
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 3 ctstate RELATED
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 4 ctstate RELATED
+ACCEPT  udp opt -- in * out *  ::/0  -> ::/0   udp spt:547 dpt:546
+ACCEPT  udp opt -- in * out *  ::/0  -> ::/0   udp spt:546 dpt:547
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 128 limit: avg 5/sec burst 10
+ACCEPT  ipv6-icmp opt -- in * out *  ::/0  -> ::/0   ipv6-icmptype 128
+TCP_GUARD_DROP  tcp opt -- in * out *  ::/0  -> ::/0   tcp flags:0x17/0x02 #conn src/128 > 20
+TCP_GUARD_DROP  tcp opt -- in * out *  ::/0  -> ::/0   tcp flags:0x17/0x02 recent: CHECK seconds: 10 hit_count: 20 name: pre_syn6 side: source mask: ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+  tcp opt -- in * out *  ::/0  -> ::/0   tcp flags:0x17/0x02 recent: SET name: pre_syn6 side: source mask: ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+TCP_GUARD_DROP  tcp opt -- in * out *  ::/0  -> ::/0   tcp flags:0x17/0x02 limit: above 10/sec burst 200 mode srcip htable-expire 600000
+TCP_GUARD_DROP  tcp opt -- in * out *  ::/0  -> ::/0   tcp flags:0x17/0x02 limit: above 50/sec burst 1000 mode srcip htable-expire 600000 srcmask 64
+RETURN  tcp opt -- in * out *  ::/0  -> ::/0   tcp flags:0x17/0x02 limit: avg 100/sec burst 1000
+TCP_GUARD_DROP  tcp opt -- in * out *  ::/0  -> ::/0   tcp flags:0x17/0x02
+LOG  all opt -- in * out *  ::/0  -> ::/0   limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "PRE_TCP_GUARD_DROP: "
+DROP  all opt -- in * out *  ::/0  -> ::/0  
+SSH_IN  tcp opt -- in * out *  ::/0  -> ::/0   tcp dpt:22 ctstate NEW
+SSH_DROP  tcp opt -- in * out *  fc00::/7  -> ::/0   tcp flags:0x17/0x02 ctstate NEW #conn src/128 > 3
+SSH_DROP  tcp opt -- in * out *  fc00::/7  -> ::/0   tcp flags:0x17/0x02 ctstate NEW limit: above 4/min burst 3 mode srcip htable-expire 600000
+SSH_DROP  tcp opt -- in * out *  fc00::/7  -> ::/0   tcp flags:0x17/0x02 ctstate NEW recent: CHECK seconds: 600 hit_count: 4 TTL-Match name: pre_ssh6_recent side: source mask: ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+  tcp opt -- in * out *  fc00::/7  -> ::/0   tcp flags:0x17/0x02 ctstate NEW recent: SET name: pre_ssh6_recent side: source mask: ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+TCP_GUARD  tcp opt -- in * out *  fc00::/7  -> ::/0   tcp flags:0x17/0x02 ctstate NEW
+ACCEPT  tcp opt -- in * out *  fc00::/7  -> ::/0   tcp flags:0x17/0x02 ctstate NEW
+ACCEPT  tcp opt -- in * out *  fc00::/7  -> ::/0   tcp dpt:22 flags:!0x17/0x02 ctstate NEW
+SSH_DROP  all opt -- in * out *  ::/0  -> ::/0  
+LOG  all opt -- in * out *  ::/0  -> ::/0   limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "PRE_SSH_DROP: "
+DROP  all opt -- in * out *  ::/0  -> ::/0  
+ACCEPT  udp opt -- in * out *  ::/0  -> 2606:4700:4700::1112   udp dpt:53 ctstate NEW
+ACCEPT  tcp opt -- in * out *  ::/0  -> 2606:4700:4700::1112   tcp dpt:53 ctstate NEW
+ACCEPT  udp opt -- in * out *  ::/0  -> 2606:4700:4700::1002   udp dpt:53 ctstate NEW
+ACCEPT  tcp opt -- in * out *  ::/0  -> 2606:4700:4700::1002   tcp dpt:53 ctstate NEW
+ACCEPT  udp opt -- in * out *  ::/0  -> ::/0   udp dpt:123 ctstate NEW
+ACCEPT  tcp opt -- in * out *  ::/0  -> ::/0   tcp dpt:80 flags:0x17/0x02 ctstate NEW
+ACCEPT  tcp opt -- in * out *  ::/0  -> ::/0   tcp dpt:443 flags:0x17/0x02 ctstate NEW
+ACCEPT  tcp opt -- in * out *  ::/0  -> ::/0   tcp dpt:873 flags:0x17/0x02 ctstate NEW
+LOG  all opt -- in * out *  ::/0  -> ::/0   limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "PRE_FW_INPUT_DROP: "
+LOG  all opt -- in * out *  ::/0  -> ::/0   limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "PRE_FW_OUTPUT_DROP: "
+Applying IPv4 firewall rules...
+Applying IPv6 firewall rules...
+Configuring DNS resolver...
+Configured /etc/resolv.conf with: 1.1.1.2 1.0.0.2 2606:4700:4700::1112 2606:4700:4700::1002
+IPv4 filter policy applied.
+IPv6 filter policy applied.
+SSH enabled: YES; access mode: LOCAL; port: 22/tcp; allowed source entries: 4
+TCP guard: 20 concurrent connections/source; 600/min/source; 3000/min/subnet.
+IPv4 filter rules:
+# Generated by iptables-save v1.8.13 on Thu Dec 17 04:28:04 2026
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT DROP [2:308]
+:SSH_DROP - [0:0]
+:SSH_IN - [0:0]
+:TCP_GUARD - [0:0]
+:TCP_GUARD_DROP - [0:0]
+-A INPUT -i lo -j ACCEPT
+-A INPUT -s 127.0.0.0/8 ! -i lo -j DROP
+-A INPUT -m conntrack --ctstate INVALID -j DROP
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A INPUT -p icmp -m icmp --icmp-type 3/4 -j ACCEPT
+-A INPUT -p udp -m udp --sport 67 --dport 68 -j ACCEPT
+-A INPUT -p icmp -m icmp --icmp-type 3 -m conntrack --ctstate RELATED -j ACCEPT
+-A INPUT -p icmp -m icmp --icmp-type 11 -m conntrack --ctstate RELATED -j ACCEPT
+-A INPUT -p icmp -m icmp --icmp-type 12 -m conntrack --ctstate RELATED -j ACCEPT
+-A INPUT -p icmp -m icmp --icmp-type 8 -m limit --limit 5/sec --limit-burst 10 -j ACCEPT
+-A INPUT -p tcp -m tcp --dport 22 -m conntrack --ctstate NEW -j SSH_IN
+-A INPUT -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "PRE_FW_INPUT_DROP: "
+-A OUTPUT -o lo -j ACCEPT
+-A OUTPUT -m conntrack --ctstate INVALID -j DROP
+-A OUTPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A OUTPUT -p udp -m udp --sport 68 --dport 67 -j ACCEPT
+-A OUTPUT -p icmp -m icmp --icmp-type 3 -m conntrack --ctstate RELATED -j ACCEPT
+-A OUTPUT -p icmp -m icmp --icmp-type 11 -m conntrack --ctstate RELATED -j ACCEPT
+-A OUTPUT -p icmp -m icmp --icmp-type 12 -m conntrack --ctstate RELATED -j ACCEPT
+-A OUTPUT -p icmp -m icmp --icmp-type 8 -j ACCEPT
+-A OUTPUT -d 1.1.1.2/32 -p udp -m udp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -d 1.1.1.2/32 -p tcp -m tcp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -d 1.0.0.2/32 -p udp -m udp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -d 1.0.0.2/32 -p tcp -m tcp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -p udp -m udp --dport 123 -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -p tcp -m tcp --dport 80 --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -p tcp -m tcp --dport 443 --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -p tcp -m tcp --dport 873 --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "PRE_FW_OUTPUT_DROP: "
+-A SSH_DROP -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "PRE_SSH_DROP: "
+-A SSH_DROP -j DROP
+-A SSH_IN -s 10.0.0.0/8 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m connlimit --connlimit-above 3 --connlimit-mask 32 --connlimit-saddr -j SSH_DROP
+-A SSH_IN -s 10.0.0.0/8 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m hashlimit --hashlimit-above 4/min --hashlimit-burst 3 --hashlimit-mode srcip --hashlimit-name pre_ssh4_rate --hashlimit-htable-expire 600000 -j SSH_DROP
+-A SSH_IN -s 10.0.0.0/8 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m recent --rcheck --seconds 600 --hitcount 4 --rttl --name pre_ssh4_recent --mask 255.255.255.255 --rsource -j SSH_DROP
+-A SSH_IN -s 10.0.0.0/8 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m recent --set --name pre_ssh4_recent --mask 255.255.255.255 --rsource
+-A SSH_IN -s 10.0.0.0/8 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j TCP_GUARD
+-A SSH_IN -s 10.0.0.0/8 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A SSH_IN -s 10.0.0.0/8 -p tcp -m tcp --dport 22 ! --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A SSH_IN -s 172.16.0.0/12 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m connlimit --connlimit-above 3 --connlimit-mask 32 --connlimit-saddr -j SSH_DROP
+-A SSH_IN -s 172.16.0.0/12 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m hashlimit --hashlimit-above 4/min --hashlimit-burst 3 --hashlimit-mode srcip --hashlimit-name pre_ssh4_rate --hashlimit-htable-expire 600000 -j SSH_DROP
+-A SSH_IN -s 172.16.0.0/12 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m recent --rcheck --seconds 600 --hitcount 4 --rttl --name pre_ssh4_recent --mask 255.255.255.255 --rsource -j SSH_DROP
+-A SSH_IN -s 172.16.0.0/12 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m recent --set --name pre_ssh4_recent --mask 255.255.255.255 --rsource
+-A SSH_IN -s 172.16.0.0/12 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j TCP_GUARD
+-A SSH_IN -s 172.16.0.0/12 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A SSH_IN -s 172.16.0.0/12 -p tcp -m tcp --dport 22 ! --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A SSH_IN -s 192.168.0.0/16 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m connlimit --connlimit-above 3 --connlimit-mask 32 --connlimit-saddr -j SSH_DROP
+-A SSH_IN -s 192.168.0.0/16 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m hashlimit --hashlimit-above 4/min --hashlimit-burst 3 --hashlimit-mode srcip --hashlimit-name pre_ssh4_rate --hashlimit-htable-expire 600000 -j SSH_DROP
+-A SSH_IN -s 192.168.0.0/16 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m recent --rcheck --seconds 600 --hitcount 4 --rttl --name pre_ssh4_recent --mask 255.255.255.255 --rsource -j SSH_DROP
+-A SSH_IN -s 192.168.0.0/16 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m recent --set --name pre_ssh4_recent --mask 255.255.255.255 --rsource
+-A SSH_IN -s 192.168.0.0/16 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j TCP_GUARD
+-A SSH_IN -s 192.168.0.0/16 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A SSH_IN -s 192.168.0.0/16 -p tcp -m tcp --dport 22 ! --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A SSH_IN -j SSH_DROP
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m connlimit --connlimit-above 20 --connlimit-mask 32 --connlimit-saddr -j TCP_GUARD_DROP
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m recent --rcheck --seconds 10 --hitcount 20 --name pre_syn4 --mask 255.255.255.255 --rsource -j TCP_GUARD_DROP
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m recent --set --name pre_syn4 --mask 255.255.255.255 --rsource
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m hashlimit --hashlimit-above 10/sec --hashlimit-burst 200 --hashlimit-mode srcip --hashlimit-name pre_tcp4_src --hashlimit-htable-expire 600000 -j TCP_GUARD_DROP
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m hashlimit --hashlimit-above 50/sec --hashlimit-burst 1000 --hashlimit-mode srcip --hashlimit-name pre_tcp4_net --hashlimit-htable-expire 600000 --hashlimit-srcmask 24 -j TCP_GUARD_DROP
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m limit --limit 100/sec --limit-burst 1000 -j RETURN
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -j TCP_GUARD_DROP
+-A TCP_GUARD_DROP -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "PRE_TCP_GUARD_DROP: "
+-A TCP_GUARD_DROP -j DROP
+COMMIT
+# Completed on Thu Dec 17 04:28:04 2026
+IPv6 filter rules:
+# Generated by ip6tables-save v1.8.13 on Thu Dec 17 04:28:04 2026
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT DROP [0:0]
+:SSH_DROP - [0:0]
+:SSH_IN - [0:0]
+:TCP_GUARD - [0:0]
+:TCP_GUARD_DROP - [0:0]
+-A INPUT -i lo -j ACCEPT
+-A INPUT -s ::1/128 ! -i lo -j DROP
+-A INPUT -s ::/128 -d ff02::2/128 -p ipv6-icmp -m icmp6 --icmpv6-type 133 -m hl --hl-eq 255 -j ACCEPT
+-A INPUT -s fe80::/10 -d ff02::2/128 -p ipv6-icmp -m icmp6 --icmpv6-type 133 -m hl --hl-eq 255 -j ACCEPT
+-A INPUT -s fe80::/10 -p ipv6-icmp -m icmp6 --icmpv6-type 134 -m hl --hl-eq 255 -j ACCEPT
+-A INPUT -p ipv6-icmp -m icmp6 --icmpv6-type 135 -m hl --hl-eq 255 -j ACCEPT
+-A INPUT -p ipv6-icmp -m icmp6 --icmpv6-type 136 -m hl --hl-eq 255 -j ACCEPT
+-A INPUT -s fe80::/10 -p ipv6-icmp -m icmp6 --icmpv6-type 137 -m hl --hl-eq 255 -j ACCEPT
+-A INPUT -s fe80::/10 -p ipv6-icmp -m icmp6 --icmpv6-type 130 -m hl --hl-eq 1 -j ACCEPT
+-A INPUT -s fe80::/10 -p ipv6-icmp -m icmp6 --icmpv6-type 131 -m hl --hl-eq 1 -j ACCEPT
+-A INPUT -s fe80::/10 -p ipv6-icmp -m icmp6 --icmpv6-type 132 -m hl --hl-eq 1 -j ACCEPT
+-A INPUT -s fe80::/10 -p ipv6-icmp -m icmp6 --icmpv6-type 143 -m hl --hl-eq 1 -j ACCEPT
+-A INPUT -m conntrack --ctstate INVALID -j DROP
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A INPUT -p ipv6-icmp -m icmp6 --icmpv6-type 2 -j ACCEPT
+-A INPUT -p ipv6-icmp -m icmp6 --icmpv6-type 1 -m conntrack --ctstate RELATED -j ACCEPT
+-A INPUT -p ipv6-icmp -m icmp6 --icmpv6-type 3 -m conntrack --ctstate RELATED -j ACCEPT
+-A INPUT -p ipv6-icmp -m icmp6 --icmpv6-type 4 -m conntrack --ctstate RELATED -j ACCEPT
+-A INPUT -p udp -m udp --sport 547 --dport 546 -j ACCEPT
+-A INPUT -p ipv6-icmp -m icmp6 --icmpv6-type 128 -m limit --limit 5/sec --limit-burst 10 -j ACCEPT
+-A INPUT -p tcp -m tcp --dport 22 -m conntrack --ctstate NEW -j SSH_IN
+-A INPUT -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "PRE_FW_INPUT_DROP: "
+-A OUTPUT -o lo -j ACCEPT
+-A OUTPUT -p ipv6-icmp -m icmp6 --icmpv6-type 133 -m hl --hl-eq 255 -j ACCEPT
+-A OUTPUT -p ipv6-icmp -m icmp6 --icmpv6-type 135 -m hl --hl-eq 255 -j ACCEPT
+-A OUTPUT -p ipv6-icmp -m icmp6 --icmpv6-type 136 -m hl --hl-eq 255 -j ACCEPT
+-A OUTPUT -p ipv6-icmp -m icmp6 --icmpv6-type 130 -m hl --hl-eq 1 -j ACCEPT
+-A OUTPUT -p ipv6-icmp -m icmp6 --icmpv6-type 131 -m hl --hl-eq 1 -j ACCEPT
+-A OUTPUT -p ipv6-icmp -m icmp6 --icmpv6-type 132 -m hl --hl-eq 1 -j ACCEPT
+-A OUTPUT -p ipv6-icmp -m icmp6 --icmpv6-type 143 -m hl --hl-eq 1 -j ACCEPT
+-A OUTPUT -m conntrack --ctstate INVALID -j DROP
+-A OUTPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A OUTPUT -p ipv6-icmp -m icmp6 --icmpv6-type 1 -m conntrack --ctstate RELATED -j ACCEPT
+-A OUTPUT -p ipv6-icmp -m icmp6 --icmpv6-type 2 -m conntrack --ctstate RELATED -j ACCEPT
+-A OUTPUT -p ipv6-icmp -m icmp6 --icmpv6-type 3 -m conntrack --ctstate RELATED -j ACCEPT
+-A OUTPUT -p ipv6-icmp -m icmp6 --icmpv6-type 4 -m conntrack --ctstate RELATED -j ACCEPT
+-A OUTPUT -p udp -m udp --sport 546 --dport 547 -j ACCEPT
+-A OUTPUT -p ipv6-icmp -m icmp6 --icmpv6-type 128 -j ACCEPT
+-A OUTPUT -d 2606:4700:4700::1112/128 -p udp -m udp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -d 2606:4700:4700::1112/128 -p tcp -m tcp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -d 2606:4700:4700::1002/128 -p udp -m udp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -d 2606:4700:4700::1002/128 -p tcp -m tcp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -p udp -m udp --dport 123 -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -p tcp -m tcp --dport 80 --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -p tcp -m tcp --dport 443 --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -p tcp -m tcp --dport 873 --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A OUTPUT -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "PRE_FW_OUTPUT_DROP: "
+-A SSH_DROP -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "PRE_SSH_DROP: "
+-A SSH_DROP -j DROP
+-A SSH_IN -s fc00::/7 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m connlimit --connlimit-above 3 --connlimit-mask 128 --connlimit-saddr -j SSH_DROP
+-A SSH_IN -s fc00::/7 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m hashlimit --hashlimit-above 4/min --hashlimit-burst 3 --hashlimit-mode srcip --hashlimit-name pre_ssh6_rate --hashlimit-htable-expire 600000 -j SSH_DROP
+-A SSH_IN -s fc00::/7 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m recent --rcheck --seconds 600 --hitcount 4 --rttl --name pre_ssh6_recent --mask ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff --rsource -j SSH_DROP
+-A SSH_IN -s fc00::/7 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -m recent --set --name pre_ssh6_recent --mask ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff --rsource
+-A SSH_IN -s fc00::/7 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j TCP_GUARD
+-A SSH_IN -s fc00::/7 -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A SSH_IN -s fc00::/7 -p tcp -m tcp --dport 22 ! --tcp-flags FIN,SYN,RST,ACK SYN -m conntrack --ctstate NEW -j ACCEPT
+-A SSH_IN -j SSH_DROP
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m connlimit --connlimit-above 20 --connlimit-mask 128 --connlimit-saddr -j TCP_GUARD_DROP
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m recent --rcheck --seconds 10 --hitcount 20 --name pre_syn6 --mask ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff --rsource -j TCP_GUARD_DROP
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m recent --set --name pre_syn6 --mask ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff --rsource
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m hashlimit --hashlimit-above 10/sec --hashlimit-burst 200 --hashlimit-mode srcip --hashlimit-name pre_tcp6_src --hashlimit-htable-expire 600000 -j TCP_GUARD_DROP
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m hashlimit --hashlimit-above 50/sec --hashlimit-burst 1000 --hashlimit-mode srcip --hashlimit-name pre_tcp6_net --hashlimit-htable-expire 600000 --hashlimit-srcmask 64 -j TCP_GUARD_DROP
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -m limit --limit 100/sec --limit-burst 1000 -j RETURN
+-A TCP_GUARD -p tcp -m tcp --tcp-flags FIN,SYN,RST,ACK SYN -j TCP_GUARD_DROP
+-A TCP_GUARD_DROP -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "PRE_TCP_GUARD_DROP: "
+-A TCP_GUARD_DROP -j DROP
+COMMIT
+# Completed on Thu Dec 17 04:28:04 2026
+Diagnostic: Listing active IPv4 firewall rules...
+Chain INPUT (policy DROP 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0           
+    0     0 DROP       all  --  !lo    *       127.0.0.0/8          0.0.0.0/0           
+    0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate INVALID
+   27  1476 ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3 code 4
+    0     0 ACCEPT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:67 dpt:68
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3 ctstate RELATED
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 11 ctstate RELATED
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 12 ctstate RELATED
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8 limit: avg 5/sec burst 10
+    1    88 SSH_IN     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:22 ctstate NEW
+    0     0 LOG        all  --  *      *       0.0.0.0/0            0.0.0.0/0            limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "PRE_FW_INPUT_DROP: "
+
+Chain FORWARD (policy DROP 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain OUTPUT (policy DROP 2 packets, 308 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+    0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate INVALID
+   50 19236 ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+    0     0 ACCEPT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:68 dpt:67
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3 ctstate RELATED
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 11 ctstate RELATED
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 12 ctstate RELATED
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+    0     0 ACCEPT     udp  --  *      *       0.0.0.0/0            1.1.1.2              udp dpt:53 ctstate NEW
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            1.1.1.2              tcp dpt:53 ctstate NEW
+    0     0 ACCEPT     udp  --  *      *       0.0.0.0/0            1.0.0.2              udp dpt:53 ctstate NEW
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            1.0.0.2              tcp dpt:53 ctstate NEW
+    0     0 ACCEPT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp dpt:123 ctstate NEW
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:80 flags:0x17/0x02 ctstate NEW
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:443 flags:0x17/0x02 ctstate NEW
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:873 flags:0x17/0x02 ctstate NEW
+    2   308 LOG        all  --  *      *       0.0.0.0/0            0.0.0.0/0            limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "PRE_FW_OUTPUT_DROP: "
+
+Chain SSH_DROP (10 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 LOG        all  --  *      *       0.0.0.0/0            0.0.0.0/0            limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "PRE_SSH_DROP: "
+    0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain SSH_IN (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 SSH_DROP   tcp  --  *      *       10.0.0.0/8           0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW #conn src/32 > 3
+    0     0 SSH_DROP   tcp  --  *      *       10.0.0.0/8           0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW limit: above 4/min burst 3 mode srcip htable-expire 600000
+    0     0 SSH_DROP   tcp  --  *      *       10.0.0.0/8           0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW recent: CHECK seconds: 600 hit_count: 4 TTL-Match name: pre_ssh4_recent side: source mask: 255.255.255.255
+    0     0            tcp  --  *      *       10.0.0.0/8           0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW recent: SET name: pre_ssh4_recent side: source mask: 255.255.255.255
+    0     0 TCP_GUARD  tcp  --  *      *       10.0.0.0/8           0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW
+    0     0 ACCEPT     tcp  --  *      *       10.0.0.0/8           0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW
+    0     0 ACCEPT     tcp  --  *      *       10.0.0.0/8           0.0.0.0/0            tcp dpt:22 flags:!0x17/0x02 ctstate NEW
+    0     0 SSH_DROP   tcp  --  *      *       172.16.0.0/12        0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW #conn src/32 > 3
+    0     0 SSH_DROP   tcp  --  *      *       172.16.0.0/12        0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW limit: above 4/min burst 3 mode srcip htable-expire 600000
+    0     0 SSH_DROP   tcp  --  *      *       172.16.0.0/12        0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW recent: CHECK seconds: 600 hit_count: 4 TTL-Match name: pre_ssh4_recent side: source mask: 255.255.255.255
+    0     0            tcp  --  *      *       172.16.0.0/12        0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW recent: SET name: pre_ssh4_recent side: source mask: 255.255.255.255
+    0     0 TCP_GUARD  tcp  --  *      *       172.16.0.0/12        0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW
+    0     0 ACCEPT     tcp  --  *      *       172.16.0.0/12        0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW
+    0     0 ACCEPT     tcp  --  *      *       172.16.0.0/12        0.0.0.0/0            tcp dpt:22 flags:!0x17/0x02 ctstate NEW
+    0     0 SSH_DROP   tcp  --  *      *       192.168.0.0/16       0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW #conn src/32 > 3
+    0     0 SSH_DROP   tcp  --  *      *       192.168.0.0/16       0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW limit: above 4/min burst 3 mode srcip htable-expire 600000
+    0     0 SSH_DROP   tcp  --  *      *       192.168.0.0/16       0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW recent: CHECK seconds: 600 hit_count: 4 TTL-Match name: pre_ssh4_recent side: source mask: 255.255.255.255
+    0     0            tcp  --  *      *       192.168.0.0/16       0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW recent: SET name: pre_ssh4_recent side: source mask: 255.255.255.255
+    0     0 TCP_GUARD  tcp  --  *      *       192.168.0.0/16       0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW
+    0     0 ACCEPT     tcp  --  *      *       192.168.0.0/16       0.0.0.0/0            tcp flags:0x17/0x02 ctstate NEW
+    1    88 ACCEPT     tcp  --  *      *       192.168.0.0/16       0.0.0.0/0            tcp dpt:22 flags:!0x17/0x02 ctstate NEW
+    0     0 SSH_DROP   all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain TCP_GUARD (3 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 TCP_GUARD_DROP  tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp flags:0x17/0x02 #conn src/32 > 20
+    0     0 TCP_GUARD_DROP  tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp flags:0x17/0x02 recent: CHECK seconds: 10 hit_count: 20 name: pre_syn4 side: source mask: 255.255.255.255
+    0     0            tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp flags:0x17/0x02 recent: SET name: pre_syn4 side: source mask: 255.255.255.255
+    0     0 TCP_GUARD_DROP  tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp flags:0x17/0x02 limit: above 10/sec burst 200 mode srcip htable-expire 600000
+    0     0 TCP_GUARD_DROP  tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp flags:0x17/0x02 limit: above 50/sec burst 1000 mode srcip htable-expire 600000 srcmask 24
+    0     0 RETURN     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp flags:0x17/0x02 limit: avg 100/sec burst 1000
+    0     0 TCP_GUARD_DROP  tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp flags:0x17/0x02
+
+Chain TCP_GUARD_DROP (5 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 LOG        all  --  *      *       0.0.0.0/0            0.0.0.0/0            limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "PRE_TCP_GUARD_DROP: "
+    0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+ INIT ... START ... 
+2026-12-17T04:28:04Z chronyd version 4.9 starting (+CMDMON +REFCLOCK +RTC +PRIVDROP +SCFILTER -SIGND +NTS +SECHASH +IPV6 -DEBUG)
+2026-12-17T04:28:04Z Wrong owner of /run/chrony (UID != 0)
+2026-12-17T04:28:04Z Disabled command socket /run/chrony/chronyd.sock
+2026-12-17T04:28:04Z Running with root privileges
+2026-12-17T04:28:08Z System clock wrong by -89.386633 seconds (step)
+2026-12-17T04:26:39Z chronyd exiting
+
+INIT  ... END ... 
+INFO: Target-backed LVM volume will be deactivated after wipe confirmation: /dev/vg0/lv0
+
+TARGET DISK
+Configured as: /dev/sda
+Resolved to:   /dev/sda
+Size:          103.4G
+Model:         VBOX\x20HARDDISK\x20\x20\x20
+Serial:        Unavailable
+Transport:     sata
+Rotational:    0
+Major:Minor:   8:0
+Wipe standard: VM
+Zero overwrite passes: 1
+
+EXISTING PARTITIONS AND SIGNATURES
+NAME PATH                TYPE   SIZE FSTYPE LABEL UUID                                   MOUNTPOINT
+sda  /dev/sda            disk 103.4G                                                     
+├─sda1
+│    /dev/sda1           part  1023M                                                     
+├─sda2
+│    /dev/sda2           part     2G ext2         c68b3080-f90a-4ded-b2fd-ee736f442ee6   
+└─sda3
+  │  /dev/sda3           part 100.4G LVM2_m       YjP9EG-LIFB-2hnH-qYgp-zDVx-QDO2-SEERgn 
+  └─vg0-lv0
+     /dev/mapper/vg0-lv0 lvm   98.4G ext4         db2b7a5d-f8ee-4e7d-8e20-5c0cc8edd379   
+
+DERIVED PARTITION PATHS
+Partition 1: /dev/sda1
+Partition 2: /dev/sda2
+Partition 3: /dev/sda3
+
+DESTRUCTIVE OPERATION: VM will erase the selected disk: /dev/sda
+Type exactly: WIPE /dev/sda VM
+> WIPE /dev/sda VM
+INFO: Target-backed LVM volume will be deactivated after wipe confirmation: /dev/vg0/lv0
+INFO: Target-backed LVM volume will be deactivated after wipe confirmation: /dev/vg0/lv0
+Deactivating unused target-backed LVM logical volume: /dev/vg0/lv0
+RUNNING: lvchange --activate n /dev/vg0/lv0
+RUNNING: udevadm settle
+RUNNING: wipefs --all --force /dev/sda1
+RUNNING: wipefs --all --force /dev/sda2
+/dev/sda2: 2 bytes were erased at offset 0x00000438 (ext2): 53 ef
+RUNNING: wipefs --all --force /dev/sda3
+/dev/sda3: 8 bytes were erased at offset 0x00000218 (LVM2_member): 4c 56 4d 32 20 30 30 31
+RUNNING: wipefs --all --force /dev/sda
+/dev/sda: 8 bytes were erased at offset 0x00000200 (gpt): 45 46 49 20 50 41 52 54
+/dev/sda: 8 bytes were erased at offset 0x19d89cfe00 (gpt): 45 46 49 20 50 41 52 54
+/dev/sda: 2 bytes were erased at offset 0x000001fe (PMBR): 55 aa
+RUNNING: sgdisk --zap-all /dev/sda
+Creating new GPT entries in memory.
+GPT data structures destroyed! You may now partition the disk using fdisk or
+other utilities.
+Zero overwrite pass 1/1 on /dev/sda
+RUNNING: dd if=/dev/zero of=/dev/sda bs=16M count=6616 conv=fsync status=progress
+110142423040 bytes (110 GB, 103 GiB) copied, 51 s, 2.2 GB/s110998061056 bytes (111 GB, 103 GiB) copied, 51.3473 s, 2.2 GB/s
+
+6616+0 records in
+6616+0 records out
+110998061056 bytes (111 GB, 103 GiB) copied, 52.7475 s, 2.1 GB/s
+RUNNING: dd if=/dev/zero of=/dev/sda bs=512 count=20096 seek=216793088 conv=fsync,notrunc status=progress
+20096+0 records in
+20096+0 records out
+10289152 bytes (10 MB, 9.8 MiB) copied, 0.830696 s, 12.4 MB/s
+VM profile: complete logical device zeroed in 1 pass(es); this is not a guaranteed secure erase.
+RUNNING: blockdev --flushbufs /dev/sda
+RUNNING: wipefs --no-act --noheadings --output TYPE,OFFSET /dev/sda
+Verified: no recognizable storage signatures remain on /dev/sda.
+RUNNING: blockdev --rereadpt /dev/sda
+RUNNING: partprobe /dev/sda
+RUNNING: udevadm settle
+RUNNING: parted -s /dev/sda mklabel gpt
+RUNNING: parted -s /dev/sda mkpart primary 1048576B 1073741312B
+RUNNING: parted -s /dev/sda name 1 grub
+RUNNING: parted -s /dev/sda set 1 bios_grub on
+RUNNING: parted -s /dev/sda mkpart primary ext2 1073741824B 3221224960B
+RUNNING: parted -s /dev/sda name 2 boot
+RUNNING: sgdisk --print /dev/sda
+Main partition alignment: 1048576 bytes; unused GPT tail: 835072 bytes
+RUNNING: parted -a none -s /dev/sda mkpart primary ext4 3221225472B 111007497728B
+RUNNING: parted -s /dev/sda name 3 mainfs
+RUNNING: parted -s /dev/sda set 3 lvm on
+RUNNING: partprobe /dev/sda
+RUNNING: partx --update /dev/sda
+RUNNING: udevadm settle
+RUNNING: mkfs.ext2 /dev/sda2
+mke2fs 1.47.4 (6-Mar-2025)
+Creating filesystem with 524288 4k blocks and 131072 inodes
+Filesystem UUID: 4c03d423-224b-4258-925f-def306ad8f60
+Superblock backups stored on blocks: 
+	32768, 98304, 163840, 229376, 294912
+
+Allocating group tables: done                            
+Writing inode tables: done                            
+Writing superblocks and filesystem accounting information: done 
+
+RUNNING: udevadm settle
+
+PARTITION TABLE
+RUNNING: parted -s /dev/sda unit MiB print
+Model: ATA VBOX HARDDISK (scsi)
+Disk /dev/sda: 105866MiB
+Sector size (logical/physical): 512B/512B
+Partition Table: gpt
+Disk Flags: 
+
+Number  Start    End        Size       File system  Name    Flags
+ 1      1.00MiB  1024MiB    1023MiB                 grub    bios_grub
+ 2      1024MiB  3072MiB    2048MiB    ext2         boot
+ 3      3072MiB  105865MiB  102793MiB               mainfs  lvm
+
+
+KERNEL PARTITION DETAILS
+RUNNING: lsblk -o NAME,PATH,START,SIZE,FSTYPE,PARTTYPE,PARTLABEL,UUID /dev/sda
+NAME  PATH        START   SIZE FSTYPE PARTTYPE                             PARTLABEL UUID
+sda   /dev/sda          103.4G                                                       
+├─sda1
+│     /dev/sda1    2048  1023M        21686148-6449-6e6f-744e-656564454649 grub      
+├─sda2
+│     /dev/sda2 2097152     2G ext2   0fc63daf-8483-4772-8e79-3d69d8477de4 boot      4c03d423-224b-4258-925f-def306ad8f60
+└─sda3
+      /dev/sda3 6291456 100.4G        e6d6d379-f507-44c2-a23c-238f2a3df928 mainfs    
+RUNNING: parted -m -s /dev/sda unit B print
+RUNNING: lsblk -nrpo NAME,TYPE /dev/sda
+RUNNING: sgdisk --print /dev/sda
+
+GPT INFORMATION
+Disk /dev/sda: 216813184 sectors, 103.4 GiB
+Model: VBOX HARDDISK   
+Sector size (logical/physical): 512/512 bytes
+Disk identifier (GUID): 1A395F85-380B-430D-A85B-E501425CF507
+Partition table holds up to 128 entries
+Main partition table begins at sector 2 and ends at sector 33
+First usable sector is 34, last usable sector is 216813150
+Partitions will be aligned on 2048-sector boundaries
+Total free space is 3645 sectors (1.8 MiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1            2048         2097151   1023.0 MiB  EF02  grub
+   2         2097152         6291455   2.0 GiB     8300  boot
+   3         6291456       216811519   100.4 GiB   8E00  mainfs
+RUNNING: sgdisk --verify /dev/sda
+
+GPT INTEGRITY
+
+No problems found. 3645 free sectors (1.8 MiB) available in 2
+segments, the largest of which is 2014 (1007.0 KiB) in size.
+
+PARTITION VERIFICATION
+
+Partition 1: /dev/sda1
+  Start:              expected=1048576 actual=1048576 bytes
+  End (exclusive):    expected=1073741824 actual=1073741824 bytes
+  Size:               1072693248 bytes
+  Partition type:     expected=21686148-6449-6E6F-744E-656564454649 actual=21686148-6449-6E6F-744E-656564454649
+  Partition name:     expected=grub actual=grub
+  Parted filesystem:  expected=none actual=none
+  Partition flags:    expected=bios_grub actual=bios_grub
+  Filesystem:         expected=none actual=none
+
+Partition 2: /dev/sda2
+  Start:              expected=1073741824 actual=1073741824 bytes
+  End (exclusive):    expected=3221225472 actual=3221225472 bytes
+  Size:               2147483648 bytes
+  Partition type:     expected=0FC63DAF-8483-4772-8E79-3D69D8477DE4 actual=0FC63DAF-8483-4772-8E79-3D69D8477DE4
+  Partition name:     expected=boot actual=boot
+  Parted filesystem:  expected=ext2 actual=ext2
+  Partition flags:    expected=none actual=none
+  Filesystem:         expected=ext2 actual=ext2
+  Size alignment:     1048576 bytes
+  Unused GPT tail:    835072 bytes
+
+Partition 3: /dev/sda3
+  Start:              expected=3221225472 actual=3221225472 bytes
+  End (exclusive):    expected=111007498240 actual=111007498240 bytes
+  Size:               107786272768 bytes
+  Partition type:     expected=E6D6D379-F507-44C2-A23C-238F2A3DF928 actual=E6D6D379-F507-44C2-A23C-238F2A3DF928
+  Partition name:     expected=mainfs actual=mainfs
+  Parted filesystem:  expected=none actual=none
+  Partition flags:    expected=lvm actual=lvm
+  Filesystem:         expected=none actual=none
+
+SUCCESS: GPT integrity and partition layout verification passed.
+ CRYPTSETUP ... START ... 
+ IF_CRYPSETUP ... START ... 
+Cryptsetup is NOT set to YES: in the script variables --> SKIPPING CRYPTSETUP!
+
+IF_CRYPSETUP  ... END ... 
+
+CRYPTSETUP  ... END ... 
+ RUN_LVMSET ... START ... 
+Cryptsetup is NOT set to YES: in the script variables --> LVM ON ROOT!
+ LVM_ROOT ... START ... 
+DEBUG: MAIN_PART='/dev/sda3' VG_MAIN='vg0' LV_MAIN='lv0' CHROOTX='/mnt/gentoo' BOOT_PART='/dev/sda2'
+  /dev/live-base [     877.25 MiB] 
+  /dev/sda1      [    1023.00 MiB] 
+  /dev/sda2      [       2.00 GiB] 
+  /dev/sda3      [     100.38 GiB] 
+  1 disk
+  3 partitions
+  0 LVM physical volume whole disks
+  0 LVM physical volumes
+ LVM_PV ... START ... 
+RUNNING: pvcreate /dev/sda3
+RUNNING: pvcreate /dev/sda3
+  Physical volume "/dev/sda3" successfully created.
+EXIT STATUS: 0
+RUNNING: pvdisplay
+RUNNING: pvdisplay
+  "/dev/sda3" is a new physical volume of "100.38 GiB"
+  --- NEW Physical volume ---
+  PV Name               /dev/sda3
+  VG Name               
+  PV Size               100.38 GiB
+  Allocatable           NO
+  PE Size               0   
+  Total PE              0
+  Free PE               0
+  Allocated PE          0
+  PV UUID               JUO8yz-gF1W-MrGV-2ce3-QkMK-3AiW-W8v9cu
+   
+EXIT STATUS: 0
+
+LVM_PV  ... END ... 
+ LVM_VG ... START ... 
+RUNNING: vgcreate vg0 /dev/sda3
+RUNNING: vgcreate vg0 /dev/sda3
+  Volume group "vg0" successfully created
+EXIT STATUS: 0
+RUNNING: vgdisplay
+RUNNING: vgdisplay
+  --- Volume group ---
+  VG Name               vg0
+  System ID             
+  Format                lvm2
+  Metadata Areas        1
+  Metadata Sequence No  1
+  VG Access             read/write
+  VG Status             resizable
+  MAX LV                0
+  Cur LV                0
+  Open LV               0
+  Max PV                0
+  Cur PV                1
+  Act PV                1
+  VG Size               100.38 GiB
+  PE Size               4.00 MiB
+  Total PE              25698
+  Alloc PE / Size       0 / 0   
+  Free  PE / Size       25698 / 100.38 GiB
+  VG UUID               q2olkQ-I7eT-vG3z-ypu6-wnmv-NDG0-OObHvj
+   
+EXIT STATUS: 0
+
+LVM_VG  ... END ... 
+ LVM_LV ... START ... 
+RUNNING: lvcreate -l 98%FREE -n lv0 vg0
+RUNNING: lvcreate -l 98%FREE -n lv0 vg0
+  Logical volume "lv0" created.
+EXIT STATUS: 0
+RUNNING: lvdisplay
+RUNNING: lvdisplay
+  --- Logical volume ---
+  LV Path                /dev/vg0/lv0
+  LV Name                lv0
+  VG Name                vg0
+  LV UUID                zVaF63-RE5c-2B05-VMPE-uNat-XeiA-yFvnIf
+  LV Write Access        read/write
+  LV Creation host, time p200300d1b734794e6dd5d9ef8ce55e4f.dip0.t-ipconnect.de, 2026-12-17 04:27:55 +0000
+  LV Status              available
+  # open                 0
+  LV Size                <98.38 GiB
+  Current LE             25184
+  Segments               1
+  Allocation             inherit
+  Read ahead sectors     auto
+  - currently set to     256
+  Block device           252:0
+   
+EXIT STATUS: 0
+
+LVM_LV  ... END ... 
+ MAKEFS_LVM ... START ... 
+RUNNING: mkfs.ext4 /dev/vg0/lv0
+RUNNING: mkfs.ext4 /dev/vg0/lv0
+mke2fs 1.47.4 (6-Mar-2025)
+Creating filesystem with 25788416 4k blocks and 6447104 inodes
+Filesystem UUID: 27528b47-fc6d-486b-8c0e-ff38dad75cd1
+Superblock backups stored on blocks: 
+	32768, 98304, 163840, 229376, 294912, 819200, 884736, 1605632, 2654208, 
+	4096000, 7962624, 11239424, 20480000, 23887872
+
+Allocating group tables: done                            
+Writing inode tables: done                            
+Creating journal (131072 blocks): done
+Writing superblocks and filesystem accounting information: done   
+
+EXIT STATUS: 0
+
+MAKEFS_LVM  ... END ... 
+ MOUNT_LVM_LV ... START ... 
+RUNNING: mount /dev/mapper/vg0-lv0 /mnt/gentoo
+RUNNING: mount /dev/mapper/vg0-lv0 /mnt/gentoo
+EXIT STATUS: 0
+RUNNING: mount /dev/sda2 /mnt/gentoo/boot
+RUNNING: mount /dev/sda2 /mnt/gentoo/boot
+EXIT STATUS: 0
+
+MOUNT_LVM_LV  ... END ... 
+
+LVM_ROOT  ... END ... 
+
+RUN_LVMSET  ... END ... 
+
+LVMSETUP  ... END ... 
+ STAGE3 ... START ... 
+gpg: keybox '/mnt/gentoo/.gentoo-stage3.rapXt12v/gnupg/pubring.kbx' created
+gpg: /mnt/gentoo/.gentoo-stage3.rapXt12v/gnupg/trustdb.gpg: trustdb created
+gpg: key BB572E0E2D182910: public key "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>" imported
+gpg: Total number processed: 1
+gpg:               imported: 1
+Validated Gentoo primary key 13EBBDBEDE7A12775DFDB1BABB572E0E2D182910 and signing subkey 534E4209AB49EEE1C19D96162C44695DB9F6043D.
+Downloading signed release metadata: https://distfiles.gentoo.org/releases/amd64/autobuilds/latest-stage3-amd64-hardened-openrc.txt
+gpg: Signature made Thu Dec 17 03:41:04 2026 UTC
+gpg:                using RSA key 534E4209AB49EEE1C19D96162C44695DB9F6043D
+gpg: Good signature from "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>" [unknown]
+gpg: WARNING: This key is not certified with a trusted signature!
+gpg:          There is no indication that the signature belongs to the owner.
+      13EBBDBEDE7A12775DFDB1BABB572E0E2D182910
+      534E4209AB49EEE1C19D96162C44695DB9F6043D
+Selected autobuild: 20261206T170153Z/stage3-amd64-hardened-openrc-20261206T170153Z.tar.xz (277395132 bytes)
+Stage 3 downloads completed.
+gpg: Signature made Sun Dec  6 22:21:06 2026 UTC
+gpg:                using RSA key 534E4209AB49EEE1C19D96162C44695DB9F6043D
+gpg: Good signature from "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>" [unknown]
+gpg: WARNING: This key is not certified with a trusted signature!
+gpg:          There is no indication that the signature belongs to the owner.
+      13EBBDBEDE7A12775DFDB1BABB572E0E2D182910
+      534E4209AB49EEE1C19D96162C44695DB9F6043D
+Detached Stage 3 archive signature: OK
+gpg: Signature made Sun Dec  6 22:21:07 2026 UTC
+gpg:                using RSA key 534E4209AB49EEE1C19D96162C44695DB9F6043D
+gpg: Good signature from "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>" [unknown]
+gpg: WARNING: This key is not certified with a trusted signature!
+gpg:          There is no indication that the signature belongs to the owner.
+      13EBBDBEDE7A12775DFDB1BABB572E0E2D182910
+      534E4209AB49EEE1C19D96162C44695DB9F6043D
+Authenticated SHA512 checksum: OK
+Authenticated CONTENTS SHA512 checksum: OK
+gpg: Signature made Sun Dec  6 22:21:07 2026 UTC
+gpg:                using RSA key 534E4209AB49EEE1C19D96162C44695DB9F6043D
+gpg: Good signature from "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>" [unknown]
+gpg: WARNING: This key is not certified with a trusted signature!
+gpg:          There is no indication that the signature belongs to the owner.
+      13EBBDBEDE7A12775DFDB1BABB572E0E2D182910
+      534E4209AB49EEE1C19D96162C44695DB9F6043D
+Authenticated SHA256 checksum: OK
+XZ integrity and GNU tar archive structure: OK
+Stage 3 extracted successfully into '/mnt/gentoo'.
+
+STAGE3  ... END ... 
+ MNTFS ... START ... 
+ MOUNT_BASESYS ... START ... 
+>> Running: mount --types proc /proc /mnt/gentoo/proc
+CHECK OK: mount proc
+>> Running: mount --rbind /sys /mnt/gentoo/sys
+CHECK OK: mount --rbind sys
+>> Running: mount --make-rslave /mnt/gentoo/sys
+CHECK OK: mount --make-rslave sys
+>> Running: mount --rbind /dev /mnt/gentoo/dev
+CHECK OK: mount --rbind dev
+>> Running: mount --make-rslave /mnt/gentoo/dev
+CHECK OK: mount --make-rslave dev
+>> Running: mount --bind /run /mnt/gentoo/run
+CHECK OK: mount --bind run
+>> Running: mount --make-slave /mnt/gentoo/run
+CHECK OK: mount --make-slave run
+MOUNT OK: [proc] /proc → /mnt/gentoo/proc (mounted fs: /proc)
+MOUNT OK: [sys] /sys → /mnt/gentoo/sys (mounted fs: sysfs)
+MOUNT OK: [dev] /dev → /mnt/gentoo/dev (mounted fs: devtmpfs)
+MOUNT OK: [run] /run → /mnt/gentoo/run (mounted fs: tmpfs)
+
+MOUNT_BASESYS  ... END ... 
+ SETMODE_DEVSHM ... START ... 
+>> Running: [ 1777 = 1777 ]
+CHECK OK: chmod 1777 on /mnt/gentoo/dev/shm
+
+SETMODE_DEVSHM  ... END ... 
+
+MNTFS  ... END ... 
+ COPY_CONFIGS ... START ... 
+ EBUILD ... START ... 
+ VERIFY_COPY ... START ... 
+Copied and verified: /mnt/gentoo/usr/share/portage/config/repos.conf -> /mnt/gentoo/etc/portage/repos.conf/gentoo.conf
+
+VERIFY_COPY  ... END ... 
+
+EBUILD  ... END ... 
+ RESOLVCONF ... START ... 
+ VERIFY_COPY ... START ... 
+Copied and verified: /etc/resolv.conf -> /mnt/gentoo/etc/resolv.conf
+
+VERIFY_COPY  ... END ... 
+
+RESOLVCONF  ... END ... 
+
+COPY_CONFIGS  ... END ... 
+ MAKECONF ... START ... 
+ MAKECONF_VARIABLES ... START ... 
+CRYPTSETUP=NO PROFILE=DESKTOP
+>> Running: sed -i -e s|PLACEHOLDER_USEFLAGS|X a52 aac aalib acl acpi apng apparmor audit alsa bash-completion boost branding bzip2 cpudetection cjk cxx dbus elogind ffmpeg git gtk gtk3 gzip hardened initramfs int64 lzma lzo lvm mount opengl pulseaudio jack policykit postproc secure-delete sqlite threads udev udisks unicode zip -consolekit -cups -bluetooth -libnotify -modemmanager -mysql -apache -apache2 -dropbear -redis -systemd -mssql -postgres -ppp -telnet| /mnt/gentoo/etc/portage/make.conf
+CHECK OK: Update make.conf USE flags
+
+MAKECONF_VARIABLES  ... END ... 
+/mnt/gentoo/etc/portage/make.conf
+CC="gcc"
+ACCEPT_KEYWORDS="amd64"
+CHOST="x86_64-pc-linux-gnu"
+
+CPU_FLAGS_X86="aes avx avx2 bmi1 bmi2 f16c fma3 mmx mmxext pclmul popcnt rdrand sha sse sse2 sse3 sse4_1 sse4_2 sse4a ssse3$"
+# CPU_FLAGS_X86="aes avx avx2 bmi1 bmi2 f16c fma3 mmx mmxext pclmul popcnt rdrand sha sse sse2 sse3 sse4_1 sse4_2 sse4a ssse3$"
+COMMON_FLAGS="-march=znver1 -mtune=znver1 -fPIC -O2 -pipe -fstack-protector-strong "
+CONFIG_PROTECT="/etc /usr/share/config /usr/share/gnupg/qualified.txt"
+CFLAGS="-march=znver1 -mtune=znver1 -fPIC -O2 -pipe -fstack-protector-strong "
+CXXFLAGS="-march=znver1 -mtune=znver1 -fPIC -O2 -pipe -fstack-protector-strong "
+FCFLAGS="-march=znver1 -mtune=znver1 -fPIC -O2 -pipe -fstack-protector-strong "
+FFLAGS="-march=znver1 -mtune=znver1 -fPIC -O2 -pipe -fstack-protector-strong "
+LDFLAGS="-Wl,-O1 -Wl,--as-needed -Wl,--sort-common -Wl,-z,now -Wl,-z,relro"
+RUSTFLAGS="-C target-cpu=znver1"
+MAKEOPTS="-j12 --quiet"
+EMERGE_DEFAULT_OPTS="--quiet --complete-graph --verbose --update --deep --newuse --jobs 6 --load-average 12"
+INPUT_DEVICES="libinput keyboard"
+VIDEO_CARDS="virtualbox"
+# Just a placeholder # VIDEO_CARDS="fbdev modesetting v4l vesa nvidia"
+ACCEPT_LICENSE="*"
+FEATURES="sandbox binpkg-docompress binpkg-dostrip candy binpkg-logs downgrade-backup ebuild-locks fail-clean fixlafiles ipc-sandbox merge-sync network-sandbox noman parallel-fetch parallel-install pid-sandbox userpriv usersandbox "
+USE="X a52 aac aalib acl acpi apng apparmor audit alsa bash-completion boost branding bzip2 cpudetection cjk cxx dbus elogind ffmpeg git gtk gtk3 gzip hardened initramfs int64 lzma lzo lvm mount opengl pulseaudio jack policykit postproc secure-delete sqlite threads udev udisks unicode zip -consolekit -cups -bluetooth -libnotify -modemmanager -mysql -apache -apache2 -dropbear -redis -systemd -mssql -postgres -ppp -telnet"
+GENTOO_MIRRORS="https://mirror.init7.net/gentoo"
+PORTDIR="/var/db/repos/gentoo"
+DISTDIR="/var/cache/distfiles"
+PKGDIR="/var/cache/binpkgs"
+PORTAGE_TMPDIR="/var/tmp"
+PORTAGE_LOGDIR="/var/log/portage"
+PORTAGE_ELOG_CLASSES="log warn error"
+PORTAGE_ELOG_SYSTEM="echo save"
+LINGUAS="en en-US de de-DE"
+L10N="en en-US de de-DE"
+LC_MESSAGES="C"
+# CURL_SSL=""
+NOCOLOR="true"
+
+
+MAKECONF  ... END ... 
+Stage:
+  PRE_STEPS — Choose steps (e.g. 1,2-4), 'all', 'groups', 'menu', 'back':
+Individual Steps:
+ [1] --> IPTABLES
+ [2] --> INIT
+ [3] --> PARTITIONING_MAIN
+ [4] --> CRYPTSETUP
+ [5] --> LVMSETUP
+ [6] --> STAGE3
+ [7] --> MNTFS
+ [8] --> COPY_CONFIGS
+ [9] --> MAKECONF
+Groups:
+ [21] --> [1],[2]
+ [22] --> [3],[4]
+ [23] --> [5],[6]
+ [24] --> [7],[8],[9]
+ [25] --> [2],[3],[4],[5],[6],[7],[8],[9]
+ [26] --> [1],[2],[3],[4],[5],[6],[7],[8],[9]
+> 

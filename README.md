@@ -2,11 +2,22 @@
 Automated/semi-automated chroot to simplify customization, scaling, cloning, and testing."
 - ( Password prompts for cryptsetup, users and GPG setup)
 
-## Status 16.12.2026
+## Status 17.12.2026
 
-EXPREIMENTAL TESTING - BUGFIX IN PROGRESS - USE ONLY EXPERIMENTAL , NO COMPLETED FULL SETUP WITH LATEST CHANGES.
+EXPRERIMENTAL TESTING - BUGFIX IN PROGRESS - USE ONLY EXPERIMENTAL , NO COMPLETED FULL SETUP WITH LATEST CHANGES.
 
-Partitioning TODO 
+done
+```
+var/pre_variables.sh
+src/PRE/PARTITIONING.sh - solved bugs , general hardening
+src/PRE/STAGE3.sh - verification update
+src/PRE/IPTABLES.sh - basic iptables setup for chroot.
+```
+
+PRE pass - doc/log/PRE_635b0309a2bf54620ff8ac9934cdc516088b48d2
+CHROOT not tested yet here .
+
+DATED:
 
 ### Doc
 doc/Readme.md
