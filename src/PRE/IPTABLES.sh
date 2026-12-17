@@ -209,6 +209,7 @@ IPTABLES_APPEND_SSH_RULES() {
 		printf '%s\n' "-A SSH_IN -s ${SOURCE} -p tcp --syn -m conntrack --ctstate NEW -m recent --rcheck --seconds ${RECENT_SECONDS} --hitcount ${RECENT_HITCOUNT} --rttl --name ${RATE_NAME}_recent --rsource -j SSH_DROP" >> "$RULES_FILE"
 		printf '%s\n' "-A SSH_IN -s ${SOURCE} -p tcp --syn -m conntrack --ctstate NEW -m recent --set --name ${RATE_NAME}_recent --rsource" >> "$RULES_FILE"
 		printf '%s\n' "-A SSH_IN -s ${SOURCE} -p tcp --syn -m conntrack --ctstate NEW -j TCP_GUARD" "-A SSH_IN -s ${SOURCE} -p tcp --syn -m conntrack --ctstate NEW -j ACCEPT" >> "$RULES_FILE"
+		printf '%s\n' "-A SSH_IN -s ${SOURCE} -p tcp --dport ${PORT} ! --syn -m conntrack --ctstate NEW -j ACCEPT" >> "$RULES_FILE"
 	done
 	printf '%s\n' '-A SSH_IN -j SSH_DROP' >> "$RULES_FILE"
 	[[ "$LOG_VALUE" == YES ]] && printf '%s\n' '-A SSH_DROP -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "PRE_SSH_DROP: " --log-level 4' >> "$RULES_FILE"
@@ -551,7 +552,35 @@ IPTABLES_CONFIGURE_DNS() {
 	printf 'Configured %s with: %s\n' "$RESOLV_CONF" "${SERVERS[*]}"
 }
 
+IPTABLES_RESTORE_WITH_TIMEOUT() {
+	local RESTORE="$1"
+	local LABEL="$2"
+	local RULES_FILE="$3"
+	local STATUS
+	shift 3
+
+	printf '%s...\n' "$LABEL"
+
+	if timeout --signal=TERM --kill-after=5s 30s "$RESTORE" --wait 5 "$@" < "$RULES_FILE"; then
+		return 0
+	else
+		STATUS=$?
+	fi
+
+	if (( STATUS == 124 || STATUS == 137 )); then
+		printf 'FATAL: %s timed out after 30 seconds.\n' "$LABEL" >&2
+	else
+		printf 'FATAL: %s failed with exit status %s.\n' "$LABEL" "$STATUS" >&2
+	fi
+
+	return "$STATUS"
+}
+
 IPTABLES_RUN() {
+	command -v timeout >/dev/null 2>&1 || {
+		printf '%s\n' 'FATAL: timeout is required but unavailable.' >&2
+		return 1
+	}
 	local TMPDIR_RULES="$1"
 	local RESTORE4
 	local RESTORE6=""
@@ -564,8 +593,6 @@ IPTABLES_RUN() {
 	local SSH_PORT_VALUE="${PRE_IPTABLES_SSH_PORT:-22}"
 	local SSH_PORT_VALUE_GLOBAL="${PRE_IPTABLES_SSH_PORT:-22}"
 	local SSH_ACCESS_MODE_VALUE="${PRE_IPTABLES_SSH_ACCESS_MODE:-LOCAL}"
-	local SSH_AUTO_ALLOW_VALUE="${PRE_IPTABLES_SSH_AUTO_ALLOW_CURRENT_CLIENT:-YES}"
-	local SSH_CLIENT_IP=""
 	local DNS_ALLOW_VALUE_GLOBAL="${PRE_IPTABLES_DNS_ALLOW_OUT:-YES}"
 	local DNS_ANY_VALUE_GLOBAL="${PRE_IPTABLES_DNS_ALLOW_ANY:-NO}"
 	local DNS_CONFIGURE_VALUE="${PRE_IPTABLES_DNS_CONFIGURE_RESOLV_CONF:-YES}"
@@ -669,8 +696,7 @@ IPTABLES_RUN() {
 	ICMP_ECHO_VALUE_GLOBAL="${ICMP_ECHO_VALUE_GLOBAL^^}"
 	LOG_DROPS_VALUE_GLOBAL="${LOG_DROPS_VALUE_GLOBAL^^}"
 	SSH_ACCESS_MODE_VALUE="${SSH_ACCESS_MODE_VALUE^^}"
-	SSH_AUTO_ALLOW_VALUE="${SSH_AUTO_ALLOW_VALUE^^}"
-	YES_NO_VALUES=("$SSH_ENABLED" "$DNS_ALLOW_VALUE_GLOBAL" "$DNS_ANY_VALUE_GLOBAL" "$DNS_CONFIGURE_VALUE" "$NTP_ALLOW_VALUE_GLOBAL" "$GPG_HKP_ALLOW_VALUE_GLOBAL" "$DHCP4_VALUE_GLOBAL" "$DHCP6_VALUE_GLOBAL" "$ICMP_ECHO_VALUE_GLOBAL" "$LOG_DROPS_VALUE_GLOBAL" "$SSH_AUTO_ALLOW_VALUE")
+	YES_NO_VALUES=("$SSH_ENABLED" "$DNS_ALLOW_VALUE_GLOBAL" "$DNS_ANY_VALUE_GLOBAL" "$DNS_CONFIGURE_VALUE" "$NTP_ALLOW_VALUE_GLOBAL" "$GPG_HKP_ALLOW_VALUE_GLOBAL" "$DHCP4_VALUE_GLOBAL" "$DHCP6_VALUE_GLOBAL" "$ICMP_ECHO_VALUE_GLOBAL" "$LOG_DROPS_VALUE_GLOBAL")
 	for KEY in "${YES_NO_VALUES[@]}"; do
 		case "$KEY" in
 			YES|NO)
@@ -700,8 +726,6 @@ IPTABLES_RUN() {
 	PARSED="$(IPTABLES_PARSE_PORT_RULE "${SSH_PORT_VALUE}/tcp")" || return 1
 	read -r SSH_PORT_VALUE EXTRA <<< "$PARSED"
 	SSH_PORT_VALUE_GLOBAL="$SSH_PORT_VALUE"
-	[[ -n "${SSH_CONNECTION:-}" ]] && SSH_CLIENT_IP="${SSH_CONNECTION%% *}"
-	[[ -z "$SSH_CLIENT_IP" && -n "${SSH_CLIENT:-}" ]] && SSH_CLIENT_IP="${SSH_CLIENT%% *}"
 	case "$SSH_ACCESS_MODE_VALUE" in
 		LOCAL)
 			read -r -a LOCAL4 <<< "${PRE_IPTABLES_SSH_LOCAL_IPV4_IN-10.0.0.0/8 172.16.0.0/12 192.168.0.0/16}"
@@ -726,26 +750,6 @@ IPTABLES_RUN() {
 			read -r -a REMOTE6 <<< "${PRE_IPTABLES_SSH_REMOTE_IPV6_IN:-}"
 			SSH4_SOURCES=("${LOCAL4[@]}" "${LOCAL4_EXTRA[@]}" "${REMOTE4[@]}")
 			SSH6_SOURCES=("${LOCAL6[@]}" "${LOCAL6_EXTRA[@]}" "${REMOTE6[@]}")
-			;;
-	esac
-	case "$SSH_CLIENT_IP" in
-		*:* )
-			[[ "$SSH_AUTO_ALLOW_VALUE" == YES && "$SSH_ENABLED" == YES ]] && {
-				IPTABLES_VALIDATE_IPV6_CIDR "${SSH_CLIENT_IP}/128" || {
-					printf 'FATAL: Invalid IPv6 SSH client address: %s\n' "$SSH_CLIENT_IP" >&2
-					return 1
-				}
-				SSH6_SOURCES+=("${SSH_CLIENT_IP}/128")
-			}
-			;;
-		?* )
-			[[ "$SSH_AUTO_ALLOW_VALUE" == YES && "$SSH_ENABLED" == YES ]] && {
-				IPTABLES_VALIDATE_IPV4_CIDR "${SSH_CLIENT_IP}/32" || {
-					printf 'FATAL: Invalid IPv4 SSH client address: %s\n' "$SSH_CLIENT_IP" >&2
-					return 1
-				}
-				SSH4_SOURCES+=("${SSH_CLIENT_IP}/32")
-			}
 			;;
 	esac
 	for SOURCE in "${SSH4_SOURCES[@]}"; do
@@ -816,31 +820,38 @@ IPTABLES_RUN() {
 		return 1
 	}
 	printf '%s\n' 'WARNING: This setup replaces the complete IPv4 filter table and, when enabled, the complete IPv6 filter table.' 'WARNING: Do not run it alongside UFW, firewalld, Docker-managed filter rules, or another filter-table owner.' >&2
-	"$RESTORE4" --wait 5 --test < "$RULES4" || {
+
+	IPTABLES_RESTORE_WITH_TIMEOUT "$RESTORE4" "Validating IPv4 firewall rules" "$RULES4" --test --verbose || {
 		printf '%s\n' 'FATAL: IPv4 rules failed validation; active firewall was not changed.' >&2
 		return 1
 	}
-	(( IPV6_ENABLED == 0 )) || "$RESTORE6" --wait 5 --test < "$RULES6" || {
+
+	(( IPV6_ENABLED == 0 )) || IPTABLES_RESTORE_WITH_TIMEOUT "$RESTORE6" "Validating IPv6 firewall rules" "$RULES6" --test --verbose || {
 		printf '%s\n' 'FATAL: IPv6 rules failed validation; active firewall was not changed.' >&2
 		return 1
 	}
-	"$RESTORE4" --wait 5 < "$RULES4" || {
+
+	IPTABLES_RESTORE_WITH_TIMEOUT "$RESTORE4" "Applying IPv4 firewall rules" "$RULES4" || {
 		printf '%s\n' 'FATAL: Could not apply IPv4 firewall rules; attempting rollback.' >&2
-		"$RESTORE4" --wait 5 < "$BACKUP4" || printf '%s\n' 'CRITICAL: IPv4 rollback failed; inspect iptables-save immediately.' >&2
+		IPTABLES_RESTORE_WITH_TIMEOUT "$RESTORE4" "Rolling back IPv4 firewall rules" "$BACKUP4" || printf '%s\n' 'CRITICAL: IPv4 rollback failed; inspect iptables-save immediately.' >&2
 		return 1
 	}
+
 	if (( IPV6_ENABLED )); then
-		"$RESTORE6" --wait 5 < "$RULES6" || {
+		IPTABLES_RESTORE_WITH_TIMEOUT "$RESTORE6" "Applying IPv6 firewall rules" "$RULES6" || {
 			printf '%s\n' 'FATAL: Could not apply IPv6 firewall rules; attempting rollback.' >&2
-			"$RESTORE4" --wait 5 < "$BACKUP4" || printf '%s\n' 'CRITICAL: IPv4 rollback failed; inspect iptables-save immediately.' >&2
-			"$RESTORE6" --wait 5 < "$BACKUP6" || printf '%s\n' 'CRITICAL: IPv6 rollback failed; inspect ip6tables-save immediately.' >&2
+			IPTABLES_RESTORE_WITH_TIMEOUT "$RESTORE4" "Rolling back IPv4 firewall rules" "$BACKUP4" || printf '%s\n' 'CRITICAL: IPv4 rollback failed; inspect iptables-save immediately.' >&2
+			IPTABLES_RESTORE_WITH_TIMEOUT "$RESTORE6" "Rolling back IPv6 firewall rules" "$BACKUP6" || printf '%s\n' 'CRITICAL: IPv6 rollback failed; inspect ip6tables-save immediately.' >&2
 			return 1
 		}
 	fi
+
+	printf '%s\n' 'Configuring DNS resolver...'
+
 	if ! IPTABLES_CONFIGURE_DNS "$DNS_CONFIGURE_VALUE" "$IPV6_ENABLED"; then
 		printf '%s\n' 'FATAL: DNS resolver configuration failed; attempting firewall rollback.' >&2
-		"$RESTORE4" --wait 5 < "$BACKUP4" || printf '%s\n' 'CRITICAL: IPv4 rollback failed; inspect iptables-save immediately.' >&2
-		(( IPV6_ENABLED == 0 )) || "$RESTORE6" --wait 5 < "$BACKUP6" || printf '%s\n' 'CRITICAL: IPv6 rollback failed; inspect ip6tables-save immediately.' >&2
+		IPTABLES_RESTORE_WITH_TIMEOUT "$RESTORE4" "Rolling back IPv4 firewall rules" "$BACKUP4" || printf '%s\n' 'CRITICAL: IPv4 rollback failed; inspect iptables-save immediately.' >&2
+		(( IPV6_ENABLED == 0 )) || IPTABLES_RESTORE_WITH_TIMEOUT "$RESTORE6" "Rolling back IPv6 firewall rules" "$BACKUP6" || printf '%s\n' 'CRITICAL: IPv6 rollback failed; inspect ip6tables-save immediately.' >&2
 		return 1
 	fi
 	printf '%s\n' 'IPv4 filter policy applied.'
@@ -860,18 +871,33 @@ IPTABLES_RUN() {
 
 IPTABLES() {
 	local TMPDIR_RULES
-	local STATUS
+	local RUN_STATUS=0
+	local DIAGNOSTIC_STATUS=0
+
 	TMPDIR_RULES="$(mktemp -d)" || {
 		printf '%s\n' 'FATAL: Unable to create temporary rules directory.' >&2
 		return 1
 	}
+
 	chmod 700 "$TMPDIR_RULES" || {
 		rm -rf -- "$TMPDIR_RULES"
 		return 1
 	}
-	IPTABLES_RUN "$TMPDIR_RULES"
-	iptables -L -n -v
-	STATUS=$?
+
+	IPTABLES_RUN "$TMPDIR_RULES" || RUN_STATUS=$?
+
+	printf '%s\n' 'Diagnostic: Listing active IPv4 firewall rules...'
+
+	timeout --signal=TERM --kill-after=5s 30s iptables -L -n -v || DIAGNOSTIC_STATUS=$?
+
+	if (( RUN_STATUS != 0 )); then
+		printf 'FATAL: IPTABLES_RUN failed with status %s.\n' "$RUN_STATUS" >&2
+	elif (( DIAGNOSTIC_STATUS != 0 )); then
+		printf 'WARNING: IPv4 firewall diagnostics failed with status %s.\n' "$DIAGNOSTIC_STATUS" >&2
+	fi
+
 	rm -rf -- "$TMPDIR_RULES"
-	return "$STATUS"
+
+	(( RUN_STATUS == 0 )) || return "$RUN_STATUS"
+	return "$DIAGNOSTIC_STATUS"
 }

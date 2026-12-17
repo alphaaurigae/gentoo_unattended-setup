@@ -182,14 +182,8 @@ PRE_IPTABLES_SSH_PORT="22"
 # Behind NAT, use the source address the server sees after NAT or VPN routing.
 # Use /32 for one IPv4 address and /128 for one IPv6 address.
 # Source CIDRs with /0 are rejected to prevent accidentally opening SSH to every source.
-# The exact current SSH client exception below is applied independently of this selection.
+# The selected allowlists are the sole source-address authorization policy.
 PRE_IPTABLES_SSH_ACCESS_MODE="LOCAL"
-
-# Automatically permit the exact source address of the SSH session running this setup.
-# YES adds /32 for IPv4 or /128 for IPv6 when SSH_CONNECTION or SSH_CLIENT is available.
-# NO enforces only the CIDRs selected by SSH_ACCESS_MODE.
-# This exception does not add a subnet or change the SSH daemon's authentication policy.
-PRE_IPTABLES_SSH_AUTO_ALLOW_CURRENT_CLIENT="YES"
 
 # Default trusted internal IPv4 ranges used by LOCAL and BOTH.
 # 10.0.0.0/8 covers 10.0.0.0 through 10.255.255.255.
