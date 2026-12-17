@@ -437,11 +437,79 @@ DISK_CHECK_SWAP() {
 	return 0
 }
 
+DISK_LVM_HOLDER_PATH() {
+	local holder=$1
+	local holder_name=${holder##*/}
+	local sys_path="/sys/class/block/${holder_name}/dm"
+	local dm_uuid dm_name dependencies dependency dependency_type target_disk_found=0
+	local rows lv_path lv_dm_path lv_segtype match_count=0 match_path
+	[[ -b "$holder" && -r "$sys_path/uuid" && -r "$sys_path/name" ]] || return 1
+	dm_uuid=$(< "$sys_path/uuid") || return 1
+	[[ "$dm_uuid" == LVM-* ]] || return 1
+	dm_name=$(< "$sys_path/name") || return 1
+	[[ -n "$dm_name" ]] || return 1
+	dependencies=$(lsblk -s -nrpo NAME,TYPE "$holder") || {
+		printf '%s\n' "ERROR: Cannot inspect dependencies for LVM holder $holder." >&2
+		return 1
+	}
+	while read -r dependency dependency_type; do
+		case "$dependency_type" in
+			disk)
+				[[ "$dependency" == "$DISK_DEVICE" ]] || {
+					printf '%s\n' "ERROR: LVM holder $holder also depends on an unrelated disk: $dependency" >&2
+					return 1
+				}
+				target_disk_found=1
+				;;
+			part|lvm) ;;
+			*)
+				printf '%s\n' "ERROR: LVM holder $holder uses an unsupported backing device type: $dependency_type ($dependency)" >&2
+				return 1
+				;;
+		esac
+	done <<<"$dependencies"
+	((target_disk_found == 1)) || {
+		printf '%s\n' "ERROR: Cannot prove that LVM holder $holder uses only the target disk." >&2
+		return 1
+	}
+	command -v lvs >/dev/null 2>&1 || {
+		printf '%s\n' 'ERROR: lvs is required to identify the target-backed logical volume.' >&2
+		return 1
+	}
+	rows=$(lvs --noheadings --separator '|' --options lv_path,lv_dm_path,segtype) || {
+		printf '%s\n' "ERROR: Cannot inspect LVM metadata for holder $holder." >&2
+		return 1
+	}
+	while IFS='|' read -r lv_path lv_dm_path lv_segtype; do
+		lv_path=$(sed -E 's/^[[:space:]]+|[[:space:]]+$//g' <<<"$lv_path")
+		lv_dm_path=$(sed -E 's/^[[:space:]]+|[[:space:]]+$//g' <<<"$lv_dm_path")
+		lv_segtype=$(sed -E 's/^[[:space:]]+|[[:space:]]+$//g' <<<"$lv_segtype")
+		[[ "$lv_dm_path" == "/dev/mapper/$dm_name" ]] || continue
+		((match_count += 1))
+		[[ "$match_count" == 1 && "$lv_segtype" == linear && -b "$lv_path" ]] || {
+			printf '%s\n' "ERROR: LVM holder $holder is not one uniquely identifiable active linear logical volume." >&2
+			return 1
+		}
+		match_path=$lv_path
+	done <<<"$rows"
+	((match_count == 1)) || {
+		printf '%s\n' "ERROR: Cannot uniquely identify the logical volume for LVM holder $holder." >&2
+		return 1
+	}
+	printf '%s\n' "$match_path"
+}
+
 DISK_CHECK_HOLDERS() {
-	local node sys_name holder holder_name nodes
+	local allow_target_lvm=${1:-NO}
+	local node node_device sys_name holder holder_name holder_device holder_lv nodes
+	case "$allow_target_lvm" in
+		YES|NO) ;;
+		*) printf '%s\n' "ERROR: Invalid holder-check mode: '$allow_target_lvm'" >&2; return 1 ;;
+	esac
 	nodes=$(lsblk -nrpo NAME "$DISK_DEVICE") || return 1
 	while IFS= read -r node; do
-		sys_name=${node##*/}
+		node_device=$(readlink -f -- "$node") || return 1
+		sys_name=${node_device##*/}
 		[[ -d "/sys/class/block/${sys_name}/holders" ]] || {
 			printf '%s\n' "ERROR: Cannot inspect block-device holders for $node." >&2
 			return 1
@@ -449,11 +517,53 @@ DISK_CHECK_HOLDERS() {
 		for holder in "/sys/class/block/${sys_name}/holders/"*; do
 			[[ -e "$holder" ]] || continue
 			holder_name=${holder##*/}
+			holder_device="/dev/$holder_name"
+			if [[ "$allow_target_lvm" == YES ]]; then
+				if holder_lv=$(DISK_LVM_HOLDER_PATH "$holder_device"); then
+					printf '%s\n' "INFO: Target-backed LVM volume will be deactivated after wipe confirmation: $holder_lv"
+					continue
+				fi
+			fi
 			printf '%s\n' "ERROR: Active block-device holder detected: $node -> $holder_name" >&2
 			printf '%s\n' 'Deactivate only the storage mapping associated with this target disk, then rerun partitioning.' >&2
 			return 1
 		done
 	done <<<"$nodes"
+	return 0
+}
+
+DISK_DEACTIVATE_TARGET_LVM() {
+	local node node_device sys_name holder holder_name holder_device lv_path nodes
+	local -A deactivated_lvs=()
+	DISK_CHECK_HOLDERS YES || return 1
+	nodes=$(lsblk -nrpo NAME "$DISK_DEVICE") || return 1
+	command -v lvchange >/dev/null 2>&1 || {
+		printf '%s\n' 'ERROR: lvchange is required to deactivate target-backed logical volumes.' >&2
+		return 1
+	}
+	while IFS= read -r node; do
+		node_device=$(readlink -f -- "$node") || return 1
+		sys_name=${node_device##*/}
+		[[ -d "/sys/class/block/${sys_name}/holders" ]] || continue
+		for holder in "/sys/class/block/${sys_name}/holders/"*; do
+			[[ -e "$holder" ]] || continue
+			holder_name=${holder##*/}
+			holder_device="/dev/$holder_name"
+			[[ -b "$holder_device" ]] || {
+				printf '%s\n' "ERROR: LVM holder device disappeared before deactivation: $holder_device" >&2
+				return 1
+			}
+			lv_path=$(DISK_LVM_HOLDER_PATH "$holder_device") || {
+				printf '%s\n' "ERROR: Refusing to deactivate an unidentified or unsupported holder: $holder_device" >&2
+				return 1
+			}
+			[[ -z "${deactivated_lvs[$lv_path]:-}" ]] || continue
+			deactivated_lvs["$lv_path"]=1
+			printf '%s\n' "Deactivating unused target-backed LVM logical volume: $lv_path"
+			DISK_RUN_REQUIRED lvchange --activate n "$lv_path" || return 1
+		done
+	done <<<"$nodes"
+	DISK_RUN_REQUIRED udevadm settle || return 1
 	return 0
 }
 
@@ -576,7 +686,7 @@ DISK_PREFLIGHT() {
 	DISK_CHECK_MOUNTS || return 1
 	DISK_CHECK_BOOT_PARAMETERS || return 1
 	DISK_CHECK_SWAP || return 1
-	DISK_CHECK_HOLDERS || return 1
+	DISK_CHECK_HOLDERS YES || return 1
 	current_size=$(blockdev --getsize64 "$DISK_DEVICE") || return 1
 	current_sector=$(blockdev --getss "$DISK_DEVICE") || return 1
 	[[ "$current_size" == "$DISK_SIZE_BYTES" && "$current_sector" == "$DISK_LOGICAL_SECTOR_SIZE" ]] || {
@@ -633,7 +743,7 @@ DISK_CONFIRM_WIPE() {
 	DISK_CHECK_MOUNTS || return 1
 	DISK_CHECK_BOOT_PARAMETERS || return 1
 	DISK_CHECK_SWAP || return 1
-	DISK_CHECK_HOLDERS || return 1
+	DISK_CHECK_HOLDERS YES || return 1
 	DISK_WIPE_CONFIRMED=1
 }
 
@@ -696,6 +806,7 @@ CLEANUP_DISK() {
 	DISK_CHECK_MOUNTS || return 1
 	DISK_CHECK_BOOT_PARAMETERS || return 1
 	DISK_CHECK_SWAP || return 1
+	DISK_DEACTIVATE_TARGET_LVM || return 1
 	DISK_CHECK_HOLDERS || return 1
 	DISK_WIPE_SIGNATURES || return 1
 	case "$DISK_WIPE_STANDARD" in
