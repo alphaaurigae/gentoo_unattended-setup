@@ -1,7 +1,7 @@
 # USEFLAGS # func/func_chroot_main.sh to set the useflags with emerged packages in src/CHROOT/*
 # SET USEFLAGS (!NOTE: names follow a pattern which must be kept for functions to read it ... "USERFLADS_"emerge_ name"  : "-" is replaced with "_" and lower converted to uppercase letters)
 
-. /gentoo_unattented-setup/var/var_main.sh
+. /gentoo_unattended-setup/var/var_main.sh
 
 # CHROOT ENV
 SOURCE_CHROOT() {

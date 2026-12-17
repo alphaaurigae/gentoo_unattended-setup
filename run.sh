@@ -9,7 +9,7 @@
   ####  ###### #    #   #    ####   ####           ####  #    # #    #   #     #   ###### #    #   #   ###### #####         ####  ######   #    ####  #      
                                           #######                                                                                                            
 
-# https://github.com/alphaaurigae/gentoo_unattented-setup
+# https://github.com/alphaaurigae/gentoo_unattended-setup
 
 
 #DEBUG=1
@@ -65,18 +65,18 @@ CHROOT_MENU() {
 
 			# +++++++++++++++++++++++++++++++++++++++++++++++++++
 			# Source basic func
-			. /gentoo_unattented-setup/func/func_main.sh
-			. /gentoo_unattented-setup/func/func_menu.sh
-			. /gentoo_unattented-setup/func/func_chroot_main.sh
+			. /gentoo_unattended-setup/func/func_main.sh
+			. /gentoo_unattended-setup/func/func_menu.sh
+			. /gentoo_unattended-setup/func/func_chroot_main.sh
 			# Source chroot variables
-			. /gentoo_unattented-setup/var/var_main.sh
-			. /gentoo_unattented-setup/var/chroot_variables.sh
+			. /gentoo_unattended-setup/var/var_main.sh
+			. /gentoo_unattended-setup/var/chroot_variables.sh
 			# Source setups from src
-			for f in /gentoo_unattented-setup/src/CHROOT/*/*; do
+			for f in /gentoo_unattended-setup/src/CHROOT/*/*; do
 			  [ -f "$f" ] && . "$f" && printf '%s\n' "$f"
 			done
-			. /gentoo_unattented-setup/banner/CHROOT/BANNER_CHROOT_STEPS.sh
-			for f in /gentoo_unattented-setup/banner/CHROOT/*/*; do
+			. /gentoo_unattended-setup/banner/CHROOT/BANNER_CHROOT_STEPS.sh
+			for f in /gentoo_unattended-setup/banner/CHROOT/*/*; do
 			  [ -f "$f" ] && . "$f" && printf '%s\n' "$f"
 			done
 			# +++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -220,21 +220,21 @@ CHROOT_ALL() { # DUMMY FUNCTIONS - SOURCING COMMENTED
 
 			# +++++++++++++++++++++++++++++++++++++++++++++++++++
 			# Source basic func
-			. /gentoo_unattented-setup/func/func_main.sh
-			. /gentoo_unattented-setup/func/func_menu.sh
-			. /gentoo_unattented-setup/func/func_chroot_main.sh
+			. /gentoo_unattended-setup/func/func_main.sh
+			. /gentoo_unattended-setup/func/func_menu.sh
+			. /gentoo_unattended-setup/func/func_chroot_main.sh
 			# Source chroot variables
-			. /gentoo_unattented-setup/var/var_main.sh
-			. /gentoo_unattented-setup/var/chroot_variables.sh
+			. /gentoo_unattended-setup/var/var_main.sh
+			. /gentoo_unattended-setup/var/chroot_variables.sh
 			# Source setups from src
 
 			# DUMMY FUNCTIONS FOR TESTING
 			# Commented for the dummy test functions below
-			for f in /gentoo_unattented-setup/src/CHROOT/*/*; do
+			for f in /gentoo_unattended-setup/src/CHROOT/*/*; do
 			  [ -f "$f" ] && . "$f" && printf '%s\n' "$f"
 			done
-			. /gentoo_unattented-setup/banner/CHROOT/BANNER_CHROOT_STEPS.sh
-			for f in /gentoo_unattented-setup/banner/CHROOT/*/*; do
+			. /gentoo_unattended-setup/banner/CHROOT/BANNER_CHROOT_STEPS.sh
+			for f in /gentoo_unattended-setup/banner/CHROOT/*/*; do
 			  [ -f "$f" ] && . "$f" && printf '%s\n' "$f"
 			done
 			# +++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -342,7 +342,7 @@ elif [[ "${1:-}" == "-m" ]]; then
 		*) echo "Invalid option" ;;
 	esac
 else
-	BANNER_GENTOOUNATTENDED_TOPLEVEL
+	BANNER_GENTOO_UNATTENDED_TOPLEVEL
 	printf "%s\n" "----------------------------------------------------------------------------------"
 	printf "%s%s%s\n" "${BOLD}${YELLOW}" "Usage: ./run.sh ARG" "${RESET}"
 	printf "%s%s%s\n" "${BOLD}${YELLOW}" "ARG -a run the entire setup [PRE_NOMENU] & [CHROOT_NOMENU]... CHECK var/*" "${RESET}"

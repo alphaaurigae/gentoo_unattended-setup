@@ -3,7 +3,7 @@
 1. Boot VM
 2. ssh to VM (For direct terminal)
 3. Make changes as needed ... rsync repo e.g script/copy_files_rsync.sh
-4. cd gentoo_unattented-setup && run.sh -m
+4. cd gentoo_unattended-setup && run.sh -m
 
 ## General:
 Type: Linux

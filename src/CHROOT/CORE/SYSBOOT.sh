@@ -76,7 +76,7 @@ SYSBOOT() {
 				CONFGRUB2_MAIN() {
 					NOTICE_START
 					etc-update --automode -3
-					local SRC="/gentoo_unattented-setup/configs/default/grub.sh"
+					local SRC="/gentoo_unattended-setup/configs/default/grub.sh"
 					local DST="/etc/default/grub"
 					cp "$SRC" "$DST" && VERIFY_COPY "$SRC" "$DST"
 					printf '%s\n' "may ignore complaining cp"
@@ -167,7 +167,7 @@ SYSBOOT() {
 			APPAPP_EMERGE="sys-boot/lilo "
 			CONF_LILO() { # https://wiki.gentoo.org/wiki/LILO # https://github.com/a2o/lilo/blob/master/sample/lilo.example.conf
 				NOTICE_START
-				local SRC="/gentoo_unattented-setup/configs/optional/lilo.conf"
+				local SRC="/gentoo_unattended-setup/configs/optional/lilo.conf"
 				local DST="/etc/lilo.conf"
 				cp "$SRC" "$DST" && VERIFY_COPY "$SRC" "$DST"
 				NOTICE_END

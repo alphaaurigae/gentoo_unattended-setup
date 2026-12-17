@@ -26,7 +26,7 @@ doc/Readme.md
 
 
 
-( Dated - this page is updated first): https://github.com/alphaaurigae/gentoo_unattented-setup/tree/master/doc
+( Dated - this page is updated first): https://github.com/alphaaurigae/gentoo_unattended-setup/tree/master/doc
 > <p>crypt boot</p>
 ![<p>booted...</p> ](img/screenshots/virtual_machine/virtualbox/Screenshot_2023-06-09_14-38-39.png)
 > <p>booted gentoo VM lxdm - xfce</p>
