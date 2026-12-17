@@ -147,6 +147,77 @@ if DISK_VALIDATE_RANGE INVALID '3G 200G' >/dev/null 2>&1; then
 	fail 'A partition range beyond the target disk was accepted.'
 fi
 
+(
+ZERO_COMMANDS=()
+DISK_RUN_REQUIRED() {
+	ZERO_COMMANDS+=("$*")
+}
+DISK_DEVICE=/dev/test
+DISK_SIZE_BYTES=$((32 * 1024 * 1024 + 512))
+DISK_LOGICAL_SECTOR_SIZE=512
+DISK_ZERO_DEVICE || fail 'Full-device zeroing failed.'
+assert_equal "${#ZERO_COMMANDS[@]}" 2
+assert_equal "${ZERO_COMMANDS[0]}" 'dd if=/dev/zero of=/dev/test bs=16M count=2 conv=fsync status=progress'
+assert_equal "${ZERO_COMMANDS[1]}" 'dd if=/dev/zero of=/dev/test bs=512 count=1 seek=65536 conv=fsync,notrunc status=progress'
+)
+
+(
+WIPE_CALLS=()
+WIPE_STATUS=0
+ZERO_CALLS=0
+DISK_DEVICE=/dev/test
+DISK_RUN_REQUIRED() {
+	WIPE_CALLS+=("$*")
+	return "$WIPE_STATUS"
+}
+DISK_ZERO_DEVICE() {
+	ZERO_CALLS=$((ZERO_CALLS + 1))
+	return 0
+}
+blkdiscard() {
+	return 0
+}
+DISK_WIPE_STANDARD=VM
+DISK_WIPE_DEVICE >/dev/null || fail 'VM full-device wipe failed.'
+DISK_WIPE_STANDARD=HDD
+DISK_WIPE_DEVICE >/dev/null || fail 'HDD full-device wipe failed.'
+assert_equal "$ZERO_CALLS" 2
+assert_equal "${#WIPE_CALLS[@]}" 0
+DISK_WIPE_STANDARD=SSD
+DISK_WIPE_DEVICE >/dev/null || fail 'SSD block-layer zeroout failed.'
+assert_equal "${WIPE_CALLS[0]}" 'blkdiscard --zeroout --verbose /dev/test'
+WIPE_CALLS=()
+WIPE_STATUS=1
+DISK_WIPE_DEVICE >/dev/null 2>&1 || fail 'SSD zero-write fallback failed.'
+assert_equal "${WIPE_CALLS[0]}" 'blkdiscard --zeroout --verbose /dev/test'
+assert_equal "$ZERO_CALLS" 3
+)
+
+(
+DISK_DEVICE=/dev/test
+DISK_EXISTING_PARTITIONS=(/dev/test1)
+WIPE_TEST_PARTITION_SIGNATURES=''
+WIPE_TEST_DISK_SIGNATURES=''
+DISK_CAPTURE_REQUIRED() {
+	local target="${!#}"
+	case "$target" in
+		/dev/test1) printf '%s' "$WIPE_TEST_PARTITION_SIGNATURES" ;;
+		/dev/test) printf '%s' "$WIPE_TEST_DISK_SIGNATURES" ;;
+		*) return 2 ;;
+	esac
+}
+DISK_VERIFY_CLEAN_DEVICE >/dev/null || fail 'A clean device failed signature verification.'
+WIPE_TEST_PARTITION_SIGNATURES='ext4 0x438'
+if DISK_VERIFY_CLEAN_DEVICE >/dev/null 2>&1; then
+	fail 'A remaining partition filesystem signature was accepted.'
+fi
+WIPE_TEST_PARTITION_SIGNATURES=''
+WIPE_TEST_DISK_SIGNATURES='gpt 0x200'
+if DISK_VERIFY_CLEAN_DEVICE >/dev/null 2>&1; then
+	fail 'A remaining disk partition-table signature was accepted.'
+fi
+)
+
 declare -A PRE_STEPS=([1]="TEST_FAILURE" [2]="TEST_FOLLOWUP")
 declare -A PRE_GROUPS=([21]="1,2")
 FOLLOWUP_EXECUTED=0

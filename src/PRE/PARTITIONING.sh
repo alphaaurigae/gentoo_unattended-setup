@@ -588,7 +588,7 @@ DISK_VALIDATE_EXISTING_PARTITION_PATHS() {
 DISK_PREFLIGHT() {
 	DISK_WIPE_CONFIRMED=0
 	DISK_PARTITIONING_ALLOWED=0
-	local required_command device_type read_only discard_max partition_rows current_size current_sector
+	local required_command device_type read_only partition_rows current_size current_sector
 	DISK_SKIP_WIPE_CONFIRMATION=${DISK_SKIP_WIPE_CONFIRMATION:-NO}
 	DISK_SKIP_WIPE_CONFIRMATION=${DISK_SKIP_WIPE_CONFIRMATION^^}
 	DISK_SKIP_PARTITION_VERIFICATION=${DISK_SKIP_PARTITION_VERIFICATION:-NO}
@@ -662,17 +662,6 @@ DISK_PREFLIGHT() {
 		VM|SSD|HDD) ;;
 		*) printf '%s\n' "ERROR: Unknown DISK_WIPE_STANDARD: '$DISK_WIPE_STANDARD'" >&2; return 1 ;;
 	esac
-	if [[ "$DISK_WIPE_STANDARD" == SSD ]]; then
-		command -v blkdiscard >/dev/null 2>&1 || {
-			printf '%s\n' 'ERROR: SSD profile requires blkdiscard.' >&2
-			return 1
-		}
-		discard_max=$(lsblk -b -dnro DISC-MAX "$DISK_DEVICE") || return 1
-		[[ "$discard_max" =~ ^[0-9]+$ ]] && ((discard_max > 0)) || {
-			printf '%s\n' 'ERROR: The target disk does not report discard support.' >&2
-			return 1
-		}
-	fi
 	case "${BOOTINITVAR^^}" in
 		BIOS|UEFI) BOOTINITVAR=${BOOTINITVAR^^} ;;
 		*) printf '%s\n' "ERROR: BOOTINITVAR must be BIOS or UEFI: '$BOOTINITVAR'" >&2; return 1 ;;
@@ -783,14 +772,45 @@ DISK_ZERO_DEVICE() {
 	fi
 }
 
-DISK_ZERO_METADATA_REGIONS() {
-	local total_sectors metadata_sectors tail_sector
-	metadata_sectors=$((16 * 1024 * 1024 / DISK_LOGICAL_SECTOR_SIZE))
-	total_sectors=$((DISK_SIZE_BYTES / DISK_LOGICAL_SECTOR_SIZE))
-	((total_sectors > metadata_sectors * 2)) || return 0
-	DISK_RUN_REQUIRED dd if=/dev/zero of="$DISK_DEVICE" bs="$DISK_LOGICAL_SECTOR_SIZE" count="$metadata_sectors" conv=fsync status=progress || return 1
-	tail_sector=$((total_sectors - metadata_sectors))
-	DISK_RUN_REQUIRED dd if=/dev/zero of="$DISK_DEVICE" bs="$DISK_LOGICAL_SECTOR_SIZE" count="$metadata_sectors" seek="$tail_sector" conv=fsync,notrunc status=progress || return 1
+DISK_WIPE_DEVICE() {
+	case "$DISK_WIPE_STANDARD" in
+		VM)
+			DISK_ZERO_DEVICE || return 1
+			printf '%s\n' 'VM profile: complete logical device zeroed; this is not a guaranteed secure erase.'
+			;;
+		SSD)
+			if command -v blkdiscard >/dev/null 2>&1 && DISK_RUN_REQUIRED blkdiscard --zeroout --verbose "$DISK_DEVICE"; then
+				printf '%s\n' 'SSD profile: complete logical device zero-filled through block-layer zeroout.'
+			else
+				printf '%s\n' 'WARNING: SSD block-layer zeroout was unavailable or failed; falling back to a complete zero-write pass.' >&2
+				DISK_ZERO_DEVICE || return 1
+				printf '%s\n' 'SSD profile: complete logical device zeroed using writes.'
+			fi
+			;;
+		HDD)
+			DISK_ZERO_DEVICE || return 1
+			printf '%s\n' 'HDD profile: complete logical device overwritten once with zeros.'
+			;;
+		*) printf '%s\n' "ERROR: Invalid wipe standard at cleanup time: '$DISK_WIPE_STANDARD'" >&2; return 1 ;;
+	esac
+}
+
+DISK_VERIFY_CLEAN_DEVICE() {
+	local partition signatures
+	for partition in "${DISK_EXISTING_PARTITIONS[@]}"; do
+		signatures=$(DISK_CAPTURE_REQUIRED wipefs --no-act --noheadings --output TYPE,OFFSET "$partition") || return 1
+		[[ -z "$signatures" ]] || {
+			printf '%s\n' "ERROR: Recognizable storage signatures remain on $partition after wiping: $signatures" >&2
+			return 1
+		}
+	done
+	signatures=$(DISK_CAPTURE_REQUIRED wipefs --no-act --noheadings --output TYPE,OFFSET "$DISK_DEVICE") || return 1
+	[[ -z "$signatures" ]] || {
+		printf '%s\n' "ERROR: Recognizable storage signatures remain on $DISK_DEVICE after wiping: $signatures" >&2
+		return 1
+	}
+	printf '%s\n' "Verified: no recognizable storage signatures remain on $DISK_DEVICE."
+	return 0
 }
 
 CLEANUP_DISK() {
@@ -809,21 +829,9 @@ CLEANUP_DISK() {
 	DISK_DEACTIVATE_TARGET_LVM || return 1
 	DISK_CHECK_HOLDERS || return 1
 	DISK_WIPE_SIGNATURES || return 1
-	case "$DISK_WIPE_STANDARD" in
-		VM)
-			DISK_ZERO_METADATA_REGIONS || return 1
-			printf '%s\n' 'VM profile: partition metadata and edge metadata regions erased; disk contents are not securely erased.'
-			;;
-		SSD)
-			DISK_RUN_REQUIRED blkdiscard --verbose "$DISK_DEVICE" || return 1
-			printf '%s\n' 'SSD profile: whole-device discard completed; this is not a guaranteed secure erase.'
-			;;
-		HDD)
-			DISK_ZERO_DEVICE || return 1
-			;;
-		*) printf '%s\n' "ERROR: Invalid wipe standard at cleanup time: '$DISK_WIPE_STANDARD'" >&2; return 1 ;;
-	esac
+	DISK_WIPE_DEVICE || return 1
 	DISK_RUN_REQUIRED blockdev --flushbufs "$DISK_DEVICE" || return 1
+	DISK_VERIFY_CLEAN_DEVICE || return 1
 	DISK_RUN_REQUIRED blockdev --rereadpt "$DISK_DEVICE" || return 1
 	DISK_RUN_REQUIRED partprobe "$DISK_DEVICE" || return 1
 	DISK_RUN_REQUIRED udevadm settle || return 1
